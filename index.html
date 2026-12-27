@@ -215,10 +215,16 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin{width:100%;margin-top:12px}
-#qr{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
-#qr::backdrop{background:rgba(0,0,0,.7)}
+#qr,#recap{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
+#qr::backdrop,#recap::backdrop{background:rgba(0,0,0,.7)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
+#recap{max-width:440px;padding:18px}
+#recapPic{display:block;margin:0 auto 14px;max-width:100%;max-height:calc(100dvh - 170px);border-radius:14px}
+#recap .row>*{flex:1}
+#recap form button{width:100%}
+#showRecap{--i:var(--i-list);margin-top:12px}
+#recapNow{width:100%;margin:4px 0 12px}
 .code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 #bar{display:none}
 @media(max-width:800px){
@@ -271,7 +277,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   [data-tab=chat] #title{font-size:1rem;margin:10px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  [data-tab=chat] #from,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
+  [data-tab=chat] #from,[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
   [data-tab=chat] .ctl{margin:8px 0 12px}
   [data-tab=chat] #play{width:46px;height:46px}
   [data-tab=chat] #play::before{width:22px;height:22px}
@@ -323,6 +329,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div id="title">Belum ada lagu</div>
       <p class="dim" id="from"></p>
+      <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
       <div class="row pos">
         <span class="time" id="t0">0:00</span>
         <input class="grow" type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Posisi lagu">
@@ -388,6 +395,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
           <p class="dim" id="themeLabel">Warna room, berlaku untuk semua orang:</p>
           <div class="row tabs tools" id="themes" role="group" aria-labelledby="themeLabel"></div>
         </div>
+        <button id="showRecap" class="ic" type="button">Lihat rekap sesi</button>
       </section>
       <section data-tab="chat">
         <h2>Reaksi</h2>
@@ -413,6 +421,10 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   <p>Atau ketik kode: <b class="code"></b></p>
   <p class="dim">Siapa pun yang punya kode ini bisa masuk ke room.</p>
   <form method="dialog"><button class="main">Tutup</button></form>
+</dialog>
+<dialog id="recap" aria-label="Rekap sesi">
+  <canvas id="recapPic" width="1080" height="1350" role="img"></canvas>
+  <div class="row"><button id="saveRecap" class="main" type="button">Simpan gambar</button><form method="dialog"><button>Tutup</button></form></div>
 </dialog>
 <div id="float" aria-hidden="true"></div>
 <div id="msg" role="alert" hidden></div>
@@ -522,6 +534,25 @@ function bump(k){
   if (to === i) for (let j = i + 1; j < S.items.length; j++) { if (skip(S.items[j])) continue; if (likes(S.items[j]).length > n) to = j; else break; }
   S.items.splice(i, 1); S.items.splice(to, 0, x);
 }
+// Catatan untuk rekap. Ikut disimpan di state, jadi tidak hilang saat host berganti atau antrean dikosongkan.
+function recapLog(){ if (!S.recap || !Array.isArray(S.recap.songs) || !Array.isArray(S.recap.people)) S.recap = { songs: [], people: [] }; return S.recap; }
+function recapSong(){
+  const x = S.items.find(x => x.k === S.cur), r = recapLog();
+  if (!x) return null;
+  let e = r.songs.find(e => e.k === x.k);
+  if (!e) { r.songs.push(e = { k: x.k, by: x.by, s: 0, reacts: 0 }); if (r.songs.length > 200) r.songs.shift(); }
+  e.title = x.title.slice(0, 100); e.likes = likes(x).length; return e;
+}
+let tallyAt = 0, tallyK = null;
+// Dipanggil tiap 2 detik di host: menambah lama putar lagu saat ini.
+function tally(now = Date.now()){
+  const r = recapLog();
+  for (const n of [me, ...[...guests.values()].map(g => g.name)]) if (n && !r.people.includes(n) && r.people.length < 50) r.people.push(n);
+  if (!S.playing || !S.running || !S.cur) { tallyK = null; return; }
+  const e = recapSong();
+  if (e && tallyK === S.cur) e.s = Math.round((e.s + Math.max(0, Math.min(70, (now - tallyAt) / 1000))) * 10) / 10;
+  tallyK = S.cur; tallyAt = now;
+}
 function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
@@ -530,7 +561,7 @@ function command(c, who, trusted, id = sid){
     return;
   }
   if (c.t === "react") {
-    if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e }; showReact(m); send(m); }
+    if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e }; showReact(m); send(m); const e = S.playing && recapSong(); if (e) e.reacts++; }
     return;
   }
   if (c.t === "vote") {
@@ -546,6 +577,7 @@ function command(c, who, trusted, id = sid){
     // Objek lagunya dipertahankan, karena judulnya bisa saja masih dimuat.
     S.items[i].likes = withLike(S.items[i], c.u, c.on).likes;
     // Kalau host mengunci antrean, suka dari tamu tetap dihitung tapi tidak mengubah urutan.
+    const old = recapLog().songs.find(e => e.k === c.k); if (old) old.likes = likes(S.items[i]).length;
     if (S.rank !== false && (trusted || S.open)) { bump(c.k); arrange(); }
     publish(); return;
   }
@@ -664,7 +696,7 @@ function publish(measure = true){
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
   store.set("host", { code, S });
   if (Date.now() - lastFull > 10000) { lastFull = Date.now(); send({ t: "state", S }); }
-  else send({ t: "state", S: { ...S, items: undefined } });
+  else send({ t: "state", S: { ...S, items: undefined, recap: undefined } });
   render(); follow();
 }
 function act(c){
@@ -765,7 +797,7 @@ function fromHost(from, m){
         if (!isHost && Date.now() - lastNeed > 1000) { lastNeed = Date.now(); transmit({ t: "need" }); }
         return;
       }
-      m.S.items = S.items;
+      m.S.items = S.items; m.S.recap = S.recap;
     }
     if (newer || (from === S.host && m.S.term === S.term && m.S.at >= S.at)) accept(from, m.S);
     if (from === S.host) lastHost = Date.now();
@@ -803,6 +835,8 @@ let yielding = false;
 function handover(id, auto = false){
   const g = guests.get(id);
   if (!g || yielding || (!auto && !confirm("Jadikan " + g.name + " host? Kamu akan menjadi tamu."))) return;
+  // Kirim data lengkap dulu, supaya host baru punya rekap terakhir.
+  lastFull = 0; publish();
   const i = rid(16); let n = 0; yielding = true;
   (function ask(){
     if (!isHost || !guests.has(id) || (auto && !document.hidden)) { yielding = false; return; }
@@ -888,7 +922,7 @@ function beat(){
   if (isHost) {
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
-    publish(); passOn();
+    publish(); tally(); passOn();
   } else { ping(); follow(); elect(); renderPeople(); }
   showStatus();
 }
@@ -1085,6 +1119,7 @@ function render(){
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   const glow = $("glowPic"), pic = item ? "https://i.ytimg.com/vi/" + item.id + "/default.jpg" : "";
   glow.hidden = !item; if (item && glow.getAttribute("src") !== pic) glow.src = pic;
+  $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
   $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
   $("add").querySelector("button").disabled = !can;
@@ -1254,6 +1289,66 @@ $("showQr").onclick = async () => {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + pad) * px, (y + pad) * px, px, px);
   if (!$("qr").open) $("qr").showModal();
+};
+/* ---------- Rekap: satu gambar, digambar di browser ini ---------- */
+// Lagu yang diputar kurang dari 15 detik dianggap dilewati.
+function recapData(){
+  const r = S.recap || {}, songs = (Array.isArray(r.songs) ? r.songs : []).filter(e => e && e.s >= 15), by = new Map();
+  for (const e of songs) by.set(e.by, (by.get(e.by) || 0) + 1);
+  const most = k => songs.reduce((a, e) => e[k] > (a ? a[k] : 0) ? e : a, null), top = [...by].sort((a, b) => b[1] - a[1])[0];
+  return { songs, sec: songs.reduce((a, e) => a + e.s, 0), people: Array.isArray(r.people) ? r.people.length : 0, loved: most("likes"), busy: most("reacts"), top: by.size > 1 ? top : null };
+}
+function span(sec){ const m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60); return h ? h + " jam" + (m % 60 ? " " + m % 60 + " menit" : "") : m + " menit"; }
+let recapFile = null;
+async function drawRecap(d){
+  try { await Promise.all(["800 90px Figtree", "600 40px Figtree"].map(f => document.fonts.load(f))); } catch {}
+  const c = $("recapPic"), g = c.getContext("2d"), css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue("--" + n).trim(), W = c.width, H = c.height, L = 84;
+  const text = (t, x, y, size, weight, color, max) => {
+    g.font = weight + " " + size + "px Figtree, system-ui, sans-serif"; g.fillStyle = color;
+    let s = [...String(t)]; if (max && g.measureText(t).width > max) { while (s.length && g.measureText(s.join("").trimEnd() + "…").width > max) s.pop(); t = s.join("").trimEnd() + "…"; }
+    g.fillText(t, x, y); return g.measureText(t).width;
+  };
+  g.fillStyle = col("hot"); g.fillRect(0, 0, W, H);
+  g.save(); g.translate(800, 330); g.strokeStyle = g.fillStyle = col("bg"); g.lineWidth = 27; g.lineCap = "round";
+  g.beginPath(); g.arc(0, 0, 92, 0, 7); g.fill();
+  for (const r of [146, 204]) for (const a of [0, Math.PI]) { g.beginPath(); g.arc(0, 0, r, a - .72, a + .72); g.stroke(); }
+  g.fillStyle = col("hot"); g.beginPath(); g.moveTo(-25, -45); g.lineTo(50, 0); g.lineTo(-25, 45); g.fill(); g.restore();
+  const ink = col("bg");
+  text("Rekap Dengar Bareng", L, 122, 44, 800, ink);
+  text(new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }), L, 172, 34, 600, ink);
+  text(d.songs.length, L - 8, 420, 250, 800, ink);
+  text("lagu diputar", L, 486, 54, 800, ink);
+  text(span(d.sec) + (d.people > 1 ? ", " + d.people + " orang" : ""), L, 544, 38, 600, ink, 480);
+  g.fillStyle = col("bg"); g.beginPath(); g.moveTo(0, 660); g.arcTo(0, 610, 50, 610, 50); g.arcTo(W, 610, W, 660, 50); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  const rows = [d.loved && ["Paling disukai", d.loved.title, d.loved.likes + " suka, dari " + d.loved.by], d.busy && ["Paling ramai reaksi", d.busy.title, d.busy.reacts + " reaksi, dari " + d.busy.by], d.top && ["Paling banyak menambahkan", d.top[0], d.top[1] + " lagu"]].filter(Boolean);
+  let y = 690;
+  for (const [a, b, z] of rows) { text(a, L, y, 32, 700, col("hot")); text(b, L, y + 56, 50, 800, col("text"), W - L * 2); text(z, L, y + 102, 32, 600, col("dim"), W - L * 2); y += 178; }
+  // Sisa tempat diisi daftar lagu.
+  const room = Math.floor((H - 130 - y - 56) / 54) + 1;
+  if (room >= 2) {
+    text("Yang diputar", L, y, 32, 700, col("hot")); y += 56;
+    const all = d.songs.length <= room, list = d.songs.slice(0, all ? room : room - 1);
+    for (const e of list) { text(e.title, L, y, 38, 600, col("text"), W - L * 2); y += 54; }
+    if (!all) text("dan " + (d.songs.length - list.length) + " lagu lainnya", L, y, 34, 600, col("dim"));
+  }
+  text("firmansyahfn.github.io/Jam-Bareng", L, H - 62, 32, 600, col("dim"));
+  c.setAttribute("aria-label", "Rekap: " + d.songs.length + " lagu diputar, " + span(d.sec) + ". " + rows.map(r => r.join(": ")).join(". "));
+  recapFile = null;
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  if (blob) recapFile = new File([blob], "rekap-dengar-bareng.png", { type: "image/png" });
+}
+const canShareRecap = () => !!recapFile && phone() && !!navigator.canShare && navigator.canShare({ files: [recapFile] });
+$("showRecap").onclick = $("recapNow").onclick = async () => {
+  const d = recapData();
+  if (!d.songs.length) { toast("Belum ada yang bisa direkap. Putar satu lagu dulu, minimal 15 detik."); return; }
+  await drawRecap(d);
+  $("saveRecap").textContent = canShareRecap() ? "Bagikan gambar" : "Simpan gambar";
+  if (!$("recap").open) $("recap").showModal();
+};
+$("saveRecap").onclick = async () => {
+  if (!recapFile) { toast("Gambar gagal dibuat. Tutup lalu buka lagi rekapnya."); return; }
+  if (canShareRecap()) { try { await navigator.share({ files: [recapFile] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  download(recapFile);
 };
 $("repeat").onclick = () => act({ t: "repeat", v: { off: "all", all: "one", one: "off" }[S.repeat || "off"] });
 $("clearPlayed").onclick = () => act({ t: "clear" });
