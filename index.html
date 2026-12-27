@@ -99,7 +99,7 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 
 /* Room */
 #glow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-#glow img{position:absolute;left:-10%;top:-20%;width:120%;height:90%;object-fit:cover;filter:blur(70px) saturate(1.3);opacity:.38}
+#glow img{position:absolute;left:-10%;top:-20%;width:120%;height:90%;object-fit:cover;filter:blur(70px) saturate(1.3);opacity:.24}
 #glow::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,var(--bg) 72%)}
 #room{max-width:1240px;margin:auto;padding:16px 24px 40px}
 header{display:flex;gap:10px;align-items:center;margin-bottom:18px}
@@ -108,13 +108,21 @@ header .who{flex:1;min-width:0;line-height:1.3}
 header b{display:block;font-size:1.2rem;font-weight:800;letter-spacing:-.015em}
 header .dim{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px}
-.video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);border-radius:18px;overflow:hidden}
+.video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);color:var(--text);border-radius:20px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0;display:block}
 .video>#idle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:16px;background:var(--deep);text-align:center}
 #idle svg{width:min(40%,190px);min-width:120px;color:var(--text)}
 #idle b{font-size:1.15rem}
-#title{font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.2;letter-spacing:-.015em;font-weight:800;margin:18px 0 2px;overflow-wrap:anywhere;text-wrap:balance}
-#from{margin:0 0 8px;min-height:1.5em}
+/* Panggung pemutar memakai warna room. Isinya memakai warna terbalik, jadi keenam warna room tetap terbaca. */
+.deck{--room:var(--hot);position:relative;overflow:hidden;margin-bottom:32px;padding:12px;border-radius:30px;background:var(--hot);color:var(--bg)}
+.deck>*{position:relative}
+.deck>:not(.video){--text:var(--bg);--dim:color-mix(in srgb,var(--bg) 84%,var(--room));--line:color-mix(in srgb,var(--bg) 26%,var(--room));--panel:color-mix(in srgb,#fff 30%,var(--room));--ink:var(--room);--hot:var(--bg);margin-inline:12px}
+.deck .rings{position:absolute;right:-120px;bottom:-190px;width:540px;height:540px;margin:0;fill:none;stroke:color-mix(in srgb,#fff 15%,var(--room));stroke-width:26;stroke-linecap:round}
+.rings circle:first-child{fill:color-mix(in srgb,#fff 15%,var(--room));stroke:none}
+.playing .rings circle{animation:wave 3.6s ease-in-out infinite}
+.rings circle:nth-child(2){animation-delay:.3s!important}.rings circle:nth-child(3){animation-delay:.6s!important}.rings circle:nth-child(4){animation-delay:.9s!important}
+#title{font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
+#from{margin-block:0 8px;min-height:1.5em}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .time{font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--dim);min-width:2.6em}
@@ -126,7 +134,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:line
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--text)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--text)}
 input[type=range]:disabled::-webkit-slider-thumb{background:var(--dim)}
-.ctl{margin:8px 0 30px;flex-wrap:wrap}
+.ctl{margin-block:8px 14px;flex-wrap:wrap}
 #play{gap:0;width:64px;height:64px;border-radius:50%;padding:0;font-size:0;flex:none}
 #play::before{width:28px;height:28px}
 .vol{flex:1;min-width:150px;max-width:260px;margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--dim)}
@@ -138,7 +146,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--dim)}
 .sorting,.sorting *{cursor:grabbing!important}
 #msg button{flex:none;min-height:40px;margin:-6px -12px -6px 0;padding:6px 16px;background:var(--ink);color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#votes{margin:-16px 0 24px}
+#votes{margin-block:0 12px;font-weight:600}
 ul{list-style:none;margin:0;padding:0}
 section{margin-bottom:32px}
 button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
@@ -156,7 +164,9 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 .songs .acts button{gap:0;background:none;padding:0;width:40px;min-height:44px;font-size:0;color:var(--dim)}
 .songs .acts button:hover:not(:disabled){color:var(--text);background:var(--line);border-color:transparent}
 .songs .acts button[aria-pressed=true]{color:var(--hot);border-color:transparent}
-#queue{margin-top:8px}
+#queue{margin-top:14px}
+#left{margin-left:6px;font-weight:500}
+#clearPlayed:disabled{display:none}
 #queue:empty::before,#chat:empty::before{content:"Antrean masih kosong. Lagu pertama yang ditambahkan langsung diputar.";display:block;padding:26px 20px;border-radius:14px;background:var(--panel);color:var(--dim);text-align:center}
 #queue li,#lib li{display:flex;align-items:center;gap:10px}
 #queue .head{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
@@ -169,6 +179,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 .txt{min-width:0;flex:1}
 .txt span{display:block}
 .txt .t{overflow-wrap:anywhere;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#queue .pic{width:96px}
 #queue .now{background:var(--panel)}
 #queue .now .t{color:var(--hot);font-weight:750}
 .eq{position:absolute;inset:0;display:flex;gap:4px;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
@@ -195,7 +206,11 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #people .bad{color:var(--hot)}
 .tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:9px;background:var(--hot);color:var(--ink);font-size:.8rem;font-weight:700}
 .check{display:flex;gap:10px;align-items:center;margin-top:4px;min-height:40px;cursor:pointer}
-.check input{accent-color:var(--hot);width:20px;height:20px;flex:none;margin:0}
+.check{justify-content:space-between}
+.check input{-webkit-appearance:none;appearance:none;order:1;flex:none;width:46px;height:28px;margin:0;padding:4px;border-radius:14px;background:var(--line);cursor:pointer;transition:background-color .15s}
+.check input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .15s}
+.check input:checked{background:var(--hot)}
+.check input:checked::before{background:var(--bg);transform:translateX(18px)}
 #themes button::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--hot)}
 #themes button{color:var(--text)}
 #themes button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
@@ -204,17 +219,26 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #reacts button:active{transform:scale(1.2)}
 #chat{height:340px;overflow-y:auto;margin-bottom:12px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--deep) 75%,transparent)}
 #chat:empty::before{content:"Belum ada obrolan. Sapa yang lain, yuk.";background:none}
-#chat li{display:flex;gap:10px;margin-bottom:12px;overflow-wrap:anywhere}
+#chat li{display:flex;gap:8px;margin-top:14px;overflow-wrap:anywhere}
+#chat li:first-child{margin-top:0}
+#chat .say{max-width:82%;padding:8px 14px;border-radius:6px 18px 18px;background:var(--panel)}
+#chat .again{margin-top:4px}
+#chat .again .av{visibility:hidden;height:0}
+#chat .again b,#chat .mine b,#chat .mine .av{display:none}
+#chat .again .say{border-radius:18px}
+#chat .mine{justify-content:flex-end}
+#chat .mine .say{border-radius:18px 18px 6px;background:var(--hot);color:var(--bg);font-weight:500}
 #chat .av{width:30px;height:30px;font-size:.85rem}
 #chat .say{min-width:0;line-height:1.4}
 #chat b{display:block;color:var(--hot);font-size:.85rem;font-weight:700}
-#chat .note{display:block;color:var(--dim);font-size:.85rem}
+#chat .note{display:block;color:var(--dim);font-size:.85rem;text-align:center}
 #float{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 #float div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
 #float span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
-#rejoin{width:100%;margin-top:12px}
+#rejoin,#recapNow{width:calc(100% - 24px)}
+#rejoin{margin-top:12px}
 #qr,#recap{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
 #qr::backdrop,#recap::backdrop{background:rgba(0,0,0,.7)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
@@ -224,7 +248,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #recap .row>*{flex:1}
 #recap form button{width:100%}
 #showRecap{--i:var(--i-list);margin-top:12px}
-#recapNow{width:100%;margin:4px 0 12px}
+#recapNow{margin-block:4px 12px}
 .code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 #bar{display:none}
 @media(max-width:800px){
@@ -239,15 +263,20 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   #showQr,#sync{gap:0;width:44px;padding:0;font-size:0;flex:none}
   #next{flex:1}
   #sync{margin-left:auto}
-  .ctl{margin-bottom:22px}
+  .deck{margin:0 -8px 26px;padding:8px;border-radius:28px}
+  .deck>:not(.video){margin-inline:10px}
+  .deck .rings{right:-150px;bottom:-170px;width:440px;height:440px;margin:0}
+  #rejoin,#recapNow{width:calc(100% - 20px)}
+  .ctl{margin-bottom:10px}
+  .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
   #bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;z-index:2;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--deep)}
   #bar button{flex-direction:column;gap:2px;padding:6px 2px;font-size:.82rem;line-height:1.3;background:none;border-color:transparent;border-radius:14px;color:var(--dim)}
   #bar button::before{width:23px;height:23px}
-  #bar button[aria-pressed=true]{color:var(--hot);background:var(--panel)}
+  #bar button[aria-pressed=true]{color:var(--bg);background:var(--hot);font-weight:700}
   .pic{width:68px}
-  #queue .pic{width:56px}
+  #queue .pic{width:56px;aspect-ratio:1;border-radius:12px}
   #queue .head{gap:4px}
   #queue .pick{gap:10px}
   #queue .txt .t{-webkit-line-clamp:3}
@@ -266,28 +295,29 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   #chat{height:38vh;min-height:220px}
   #msg{bottom:92px}
   /* Tab Chat: kontrol diringkas supaya obrolan mengisi sisa layar. Video tetap 200px, batas minimum dari YouTube. */
-  #room[data-tab=chat]{display:flex;flex-direction:column;--min:670px;height:max(100vh,var(--min));height:max(100dvh,var(--min));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  #room[data-tab=chat]:has(#votes:not([hidden])){--min:730px}
-  #room[data-tab=chat]:has(#rejoin:not([hidden])){--min:730px}
-  #room[data-tab=chat]:has(#votes:not([hidden])):has(#rejoin:not([hidden])){--min:790px}
+  #room[data-tab=chat]{display:flex;flex-direction:column;--min:690px;height:max(100vh,var(--min));height:max(100dvh,var(--min));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #room[data-tab=chat]:has(#votes:not([hidden])){--min:750px}
+  #room[data-tab=chat]:has(#rejoin:not([hidden])){--min:750px}
+  #room[data-tab=chat]:has(#votes:not([hidden])):has(#rejoin:not([hidden])){--min:810px}
   [data-tab=chat] .grid{flex:1;min-height:0;display:flex;flex-direction:column}
   [data-tab=chat] .grid>div{flex:none}
+  [data-tab=chat] .deck{margin-bottom:12px}
   [data-tab=chat] aside{flex:1;min-height:0;display:flex;flex-direction:column}
   [data-tab=chat] aside section{margin-bottom:10px}
   [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  [data-tab=chat] #title{font-size:1rem;margin:10px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-tab=chat] #title{font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   [data-tab=chat] #from,[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
-  [data-tab=chat] .ctl{margin:8px 0 12px}
+  [data-tab=chat] .ctl{margin-block:8px 4px}
   [data-tab=chat] #play{width:46px;height:46px}
   [data-tab=chat] #play::before{width:22px;height:22px}
-  [data-tab=chat] #votes{margin:-4px 0 10px}
+  [data-tab=chat] #votes{margin-block:4px 4px}
   [data-tab=chat] #reacts{justify-content:space-between}
   [data-tab=chat] #chat{flex:1;height:auto;min-height:110px;margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
-  .art circle,.playing .eq i{animation:none}.eq i{transform:scaleY(.7)}
+  .art circle,.playing .eq i,.playing .rings circle{animation:none}.eq i{transform:scaleY(.7)}
   #float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
@@ -323,6 +353,8 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   </header>
   <div class="grid">
     <div>
+      <div class="deck">
+      <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="video"><div id="player"></div>
         <div id="idle"><svg viewBox="-170 -120 340 240" aria-hidden="true"><circle r="90" fill="var(--hot)"/><path d="M-24-44v88l72-44z" fill="var(--ink)"/><path d="M111-100a150 150 0 0 1 0 200M-111-100a150 150 0 0 0 0 200" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/></svg><b>Mau dengar apa?</b><span class="dim">Cari lagu di antrean untuk mulai.</span></div>
       </div>
@@ -342,19 +374,20 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
         <label class="vol ic"><span class="sr">Volume</span><input type="range" id="vol" min="0" max="100" value="80"></label>
       </div>
       <p class="dim" id="votes" role="status" hidden></p>
+      </div>
       <section data-tab="queue">
-        <h2>Antrean</h2>
+        <h2>Antrean<span id="left" class="dim"></span></h2>
         <form id="add" class="row">
-          <input class="grow" type="text" id="link" placeholder="Cari judul, atau tempel link YouTube" aria-label="Judul lagu atau link YouTube" autocomplete="off">
+          <input class="grow" type="text" id="link" placeholder="Cari judul lagu" aria-label="Judul lagu atau link YouTube" autocomplete="off">
           <button class="main ic find">Cari</button>
         </form>
-        <p class="dim" id="hint" role="status">Ketik judul lalu pilih lagunya. Link lagu atau playlist YouTube langsung masuk antrean.</p>
+        <p class="dim" id="hint" role="status">Bisa juga tempel link lagu atau playlist YouTube.</p>
         <button id="closeResults" type="button" hidden>Tutup hasil pencarian</button>
         <ul id="results"></ul>
         <div class="row tabs tools">
           <button id="repeat" class="ic" type="button">Ulangi: mati</button>
-          <button id="shuffle" class="ic" type="button">Acak lagu berikutnya</button>
-          <button id="clearPlayed" type="button">Hapus yang sudah diputar</button>
+          <button id="shuffle" class="ic" type="button" title="Acak lagu berikutnya">Acak</button>
+          <button id="clearPlayed" type="button" title="Hapus lagu yang sudah diputar">Hapus yang sudah diputar</button>
           <button id="clearAll" type="button" hidden>Kosongkan</button>
         </div>
         <p class="dim" id="fairHint" hidden>Giliran adil aktif: lagu diputar bergantian per orang, jadi urutannya diatur otomatis.</p>
@@ -1149,6 +1182,7 @@ function render(){
   const rep = S.repeat || "off", left = S.items.length - 1 - S.items.findIndex(x => x.k === S.cur);
   $("repeat").textContent = "Ulangi: " + { off: "mati", all: "semua", one: "satu lagu" }[rep];
   $("repeat").setAttribute("aria-pressed", rep !== "off"); $("repeat").disabled = !can; $("shuffle").disabled = !can || left < 2;
+  const rest = S.done ? 0 : left; $("left").textContent = rest > 0 ? rest + " lagu lagi" : "";
   $("clearPlayed").disabled = !can || !played(); $("clearAll").disabled = !S.items.length; $("fairHint").hidden = !S.fair; $("useFair").checked = !!S.fair;
   $("open").checked = S.open; $("useVote").checked = S.vote; $("useRank").checked = S.rank !== false;
   const byVote = !isHost && voting(), mine = S.votes.some(v => v.id === sid);
@@ -1222,7 +1256,10 @@ for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
 };
 function showChat(m){
   if (small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); }
-  const li = el("li"), say = el("div", "say"), who = String(m.who); say.append(el("b", "", who), String(m.text)); li.append(avatar(who), say); addChat(li);
+  const li = el("li"), say = el("div", "say"), who = String(m.who); say.append(el("b", "", who), String(m.text)); li.append(avatar(who), say);
+  // Pesan beruntun dari orang yang sama digabung, dan pesan sendiri tampil di kanan.
+  const last = $("chat").lastElementChild; li.dataset.who = who;
+  li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me); addChat(li);
 }
 function showNote(m){ addChat(el("li", "note", String(m.text))); }
 function showReact(m){
