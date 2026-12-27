@@ -51,6 +51,8 @@
   --i-fold:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>");
   --i-chat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v11H11l-5 4v-4H4z'/></svg>");
   --i-people:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2.200.7 3.500 2.500 3.500 5.200'/></svg>");
+  --i-reply:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='M9.500 5.500 4 11l5.500 5.500M4 11h9.500a6.500 6.500 0 0 1 6.500 6.500V19'/></svg>");
+  --i-close:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round'><path d='M6 6l12 12M18 6 6 18'/></svg>");
   --i-send:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z'/></svg>")}
 /* Warna tema. hot: warna panggung dan tombol utama, on: tulisan di atasnya. alt: warna kedua untuk pilihan aktif, onalt: tulisan di atasnya.
    tint: warna aksen untuk tulisan di atas latar dan panel. ring: gelombang di panggung. */
@@ -376,6 +378,32 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #chat .say{min-width:0;line-height:1.4}
 #chat b{display:block;color:var(--tint);font-size:.85rem;font-weight:700}
 #chat .note{display:block;color:var(--dim);font-size:.85rem;text-align:center}
+/* Balas pesan dan sebut nama. Di perangkat dengan mouse, tombol balas muncul saat pesan ditunjuk. */
+#chat .answer{--i:var(--i-reply);flex:none;align-self:center;gap:0;width:36px;min-height:36px;padding:0;background:none;color:var(--dim)}
+#chat .answer::before{width:18px;height:18px}
+#chat .answer:hover{background:var(--panel);color:var(--text);border-color:transparent}
+#chat .mine .answer{order:-1}
+@media(hover:hover){#chat li:not(:hover) .answer:not(:focus-visible){opacity:0}}
+#chat .quote{display:block;width:100%;min-height:0;margin:2px 0 6px;padding:5px 10px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 10%,transparent);text-align:left;font-size:.85rem;font-weight:400;line-height:1.35}
+.quote span,#reply .grow span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quote span:first-child,#reply .grow span:first-child{font-weight:700}
+#chat .at{font-weight:750;color:var(--tint)}
+#chat .mine .at{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#chat .forme .say{box-shadow:0 0 0 2px var(--tint)}
+#chat .found .say{animation:found 1.6s ease-out}
+@keyframes found{0%,50%{box-shadow:0 0 0 3px var(--text)}}
+#reply{margin-bottom:8px;padding:5px 5px 5px 16px;border-radius:18px;background:var(--panel);font-size:.9rem;line-height:1.35}
+#unreply{--i:var(--i-close);flex:none;gap:0;width:40px;min-height:40px;padding:0;background:none}
+#say{position:relative}
+.write{position:relative}
+#mention{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;min-height:38px;padding:0;background:none;color:var(--dim);font-size:1.1rem}
+#mention:hover{color:var(--text);background:var(--panel);border-color:transparent}
+.write:has(#mention:not([hidden])) #text{padding-right:46px}
+#names{position:absolute;z-index:1;left:0;right:0;bottom:calc(100% + 6px);max-height:min(232px,34vh);overflow-y:auto;scrollbar-width:thin;padding:6px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 10px 28px rgba(0,0,0,.3)}
+#names li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:12px;font-weight:600;overflow-wrap:anywhere;cursor:pointer}
+#names .av{width:30px;height:30px;font-size:.85rem}
+#names [aria-selected=true]{background:var(--alt);color:var(--onalt)}
+#bar .called:not([aria-pressed=true]){color:var(--tint);font-weight:700}
 #float{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 #float>div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
 #float>div>span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
@@ -463,6 +491,9 @@ details[open]>summary{margin-bottom:8px}
   #queue .acts button{gap:8px;width:auto;padding:6px 14px;font-size:.9rem;background:var(--line);color:var(--text)}
   #queue .acts .ic::before{width:17px;height:17px}
   #chat{height:38vh;min-height:220px}
+  /* Bilah balasan menggantikan baris reaksi, jadi obrolan tidak makin sempit. */
+  #reacts:has(~#reply:not([hidden])){display:none}
+  #names{max-height:166px}
   #msg{bottom:92px}
   /* Tab Chat: kontrol diringkas supaya obrolan mengisi sisa layar. Video tetap 200px, batas minimum dari YouTube. */
   #room[data-tab=chat]{display:flex;flex-direction:column;--min:690px;height:max(100vh,var(--min));height:max(100dvh,var(--min));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -621,7 +652,8 @@ details[open]>summary{margin-bottom:8px}
         <h2>Chat</h2>
         <ul id="chat" aria-live="polite"></ul>
         <div id="reacts" role="group" aria-label="Kirim reaksi"></div>
-        <form id="say" class="row"><input class="grow" type="text" id="text" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off"><button class="main ic send">Kirim</button></form>
+        <div id="reply" class="row" hidden><div class="grow"><span id="replyTo"></span><span id="replyText"></span></div><button id="unreply" class="ic" type="button" aria-label="Batal membalas"></button></div>
+        <form id="say" class="row"><ul id="names" role="listbox" aria-label="Sebut nama teman" hidden></ul><div class="grow write"><input type="text" id="text" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="names"><button id="mention" type="button" aria-label="Sebut nama teman" title="Sebut nama teman" hidden>@</button></div><button class="main ic send">Kirim</button></form>
       </section>
     </aside>
   </div>
@@ -780,7 +812,9 @@ function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
     const text = String(c.text || "").trim().slice(0, 300);
-    if (text) record(who, text);
+    // Kutipan diambil dari catatan host sendiri, jadi isi pesan orang lain tidak bisa dipalsukan.
+    const q = c.re && (S.log.find(m => m.k === c.re && m.who) || said.get(c.re));
+    if (text) record(who, text, q ? { k: q.k, who: q.who, text: String(q.text).slice(0, 120) } : undefined);
     return;
   }
   if (c.t === "react") {
@@ -910,8 +944,8 @@ function fetchTitle(item){
 }
 function send(m){ transmit(m); }
 // Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
-function record(who, text){
-  S.log = [...S.log, { k: rid(8), who, text }].slice(-24);
+function record(who, text, re){
+  S.log = [...S.log, { k: rid(8), who, text, re }].slice(-24);
   showLog(); publish();
 }
 function note(text){ if (isHost) record("", text); }
@@ -1579,7 +1613,7 @@ let drawnPeople = "";
 function renderPeople(){
   const list = [{ name: S.people[0] || "", st: S.hostSt }, ...S.roster], key = JSON.stringify([isHost, list.map(p => [p.id, p.name])]);
   if (key !== drawnPeople) { drawnPeople = key; drawPeople(list); }
-  showPets();
+  showPets(); $("mention").hidden = !others().length;
   // Teks status diganti di tempat, supaya tombol di sebelahnya tidak ikut digambar ulang.
   list.forEach((p, i) => {
     const mine = isHost ? !i : p.id === sid, st = mine ? myStatus() : !isHost && !i && S.host && !hostAlive() ? "lost" : toStatus(p.st), e = $("people").children[i].querySelector(".st"), text = STATUS[st] || "";
@@ -1604,18 +1638,114 @@ $("settings").open = small.matches;
 // Lebar scrollbar berbeda di tiap perangkat dan tingkat zoom, jadi diukur.
 const side = document.querySelector("aside");
 new ResizeObserver(() => requestAnimationFrame(() => { const w = side.offsetWidth - side.clientWidth + "px"; if (side.style.getPropertyValue("--bar") !== w) side.style.setProperty("--bar", w); })).observe(side);
-function showUnread(){ chatTab.textContent = unread ? "Chat (" + (unread > 99 ? "99+" : unread) + ")" : "Chat"; }
+function showUnread(){ chatTab.textContent = unread ? "Chat (" + (unread > 99 ? "99+" : unread) + ")" : "Chat"; if (!unread) chatTab.classList.remove("called"); }
 for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
   $("room").dataset.tab = b.dataset.go;
   for (const x of document.querySelectorAll("#bar button")) x.setAttribute("aria-pressed", x === b);
-  if (b === chatTab) { unread = 0; showUnread(); $("chat").scrollTop = 1e9; }
+  if (b === chatTab) { unread = 0; showUnread(); stick = true; $("chat").scrollTop = 1e9; }
+};
+/* Balas pesan dan sebut nama. */
+const said = new Map(), pageTitle = document.title;
+let replying = null, stick = true, choice = 0;
+const brief = (t, n = 80) => t.length > n ? t.slice(0, n) + "…" : t;
+const others = () => [...new Set([{ id: S.host, name: S.hostName }, ...S.roster].filter(p => p.id && p.id !== sid && p.name).map(p => String(p.name)))];
+// Memecah pesan menjadi teks biasa dan nama yang disebut. Nama terpanjang dicocokkan dulu, supaya "@Sinta Dewi" tidak terbaca sebagai "@Sinta".
+function parts(text){
+  const names = [...new Set([me, ...others()])].filter(Boolean).sort((a, b) => b.length - a.length), out = [];
+  const re = new RegExp("@(" + names.map(n => n.replace(/[\^$\\.*+?()[\]{}|\/]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{N}_])", "giu");
+  let at = 0;
+  for (const m of names.length ? text.matchAll(re) : []) {
+    if (/[\p{L}\p{N}_]$/u.test(text.slice(0, m.index))) continue;
+    out.push(text.slice(at, m.index), { name: m[1] }); at = m.index + m[0].length;
+  }
+  out.push(text.slice(at)); return out.filter(Boolean);
+}
+function jump(k){
+  const box = $("chat"), li = [...box.children].find(e => e.dataset.k === k);
+  if (!li) { toast("Pesan aslinya sudah tidak ada di sini."); return; }
+  box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - 14;
+  li.classList.remove("found"); void li.offsetWidth; li.classList.add("found");
+}
+function answer(m){
+  replying = m ? m.k : null; $("reply").hidden = !m;
+  if (m) { $("replyTo").textContent = "Membalas " + (m.who === me ? "pesanmu sendiri" : m.who); $("replyText").textContent = brief(m.text, 120); $("text").focus(); }
+}
+$("unreply").onclick = () => { answer(null); $("text").focus(); };
+$("chat").addEventListener("scroll", () => { const c = $("chat"); if (c.offsetHeight) stick = c.scrollHeight - c.scrollTop - c.clientHeight < 60; });
+new ResizeObserver(() => { if (stick) $("chat").scrollTop = 1e9; }).observe($("chat"));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = pageTitle; });
+// Pemberitahuan untuk yang disebut atau dibalas, kalau pesannya tidak langsung terlihat.
+function call(m, what){
+  const text = String(m.who) + what, away = !$("chat").offsetHeight;
+  if (document.hidden) document.title = text;
+  if (away) chatTab.classList.add("called");
+  // Tombol Batal yang sedang tampil jangan sampai tertimpa.
+  if ((away || !stick) && ($("msg").hidden || !$("msg").querySelector("button"))) toast(text + ": " + brief(String(m.text)), "Lihat", () => { if (!$("chat").offsetHeight) chatTab.click(); jump(m.k); });
+}
+// Kata setelah @ tepat sebelum kursor.
+function typing(){
+  const t = $("text"), m = t.value.slice(0, t.selectionStart).match(/(?:^|\s)@([^@]{0,24})$/);
+  return m ? { q: m[1].toLowerCase(), from: t.selectionStart - m[1].length - 1 } : null;
+}
+function suggestNames(){
+  const w = typing(), list = w && !(/\s$/.test(w.q) && others().some(n => n.toLowerCase() === w.q.trim())) ? others().filter(n => (" " + n.toLowerCase()).includes(" " + w.q)) : [];
+  choice = 0; $("names").replaceChildren(...list.map((n, i) => {
+    const li = el("li"); li.append(avatar(n), n); li.id = "name" + i; li.setAttribute("role", "option"); li.dataset.name = n;
+    li.onmousedown = e => e.preventDefault(); li.onclick = () => pickName(n); return li;
+  }));
+  $("names").hidden = !list.length; markName();
+}
+function markName(){
+  const open = !$("names").hidden, t = $("text"); t.setAttribute("aria-expanded", open);
+  [...$("names").children].forEach((li, i) => { li.setAttribute("aria-selected", i === choice); if (i === choice) $("names").scrollTop = Math.max(li.offsetTop + li.offsetHeight + 6 - $("names").clientHeight, Math.min($("names").scrollTop, li.offsetTop - 6)); });
+  if (open) t.setAttribute("aria-activedescendant", "name" + choice); else t.removeAttribute("aria-activedescendant");
+}
+function closeNames(){ $("names").hidden = true; markName(); }
+function pickName(n){
+  const t = $("text"), w = typing();
+  if (w) {
+    const end = t.selectionStart, gap = t.value[end] === " ";
+    t.setRangeText("@" + n + (gap ? "" : " "), w.from, end, "end");
+    if (gap) t.setSelectionRange(t.selectionStart + 1, t.selectionStart + 1);
+  }
+  closeNames(); t.focus();
+}
+$("text").addEventListener("input", suggestNames);
+$("text").addEventListener("click", suggestNames);
+$("text").addEventListener("blur", closeNames);
+$("text").addEventListener("keydown", e => {
+  if (e.isComposing) return;
+  const n = $("names").hidden ? 0 : $("names").children.length;
+  if (e.key === "Escape") { if (n) closeNames(); else if (replying) answer(null); else return; e.preventDefault(); return; }
+  if (!n) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { choice = (choice + (e.key === "ArrowDown" ? 1 : n - 1)) % n; markName(); }
+  else if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) pickName($("names").children[choice].dataset.name);
+  else return;
+  e.preventDefault();
+});
+$("mention").onmousedown = e => e.preventDefault();
+$("mention").onclick = () => {
+  const t = $("text"); t.focus();
+  if (!typing()) { const at = t.selectionStart; t.setRangeText((at && !/\s/.test(t.value[at - 1]) ? " " : "") + "@", at, t.selectionEnd, "end"); }
+  suggestNames();
 };
 function showChat(m){
   if (small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); }
-  const li = el("li"), say = el("div", "say"), who = String(m.who); say.append(el("b", "", who), String(m.text)); li.append(avatar(who), say);
+  const li = el("li"), say = el("div", "say"), who = String(m.who), text = String(m.text), re = m.re && typeof m.re === "object" ? m.re : null, bits = parts(text);
+  said.set(m.k, { k: m.k, who, text }); if (said.size > 200) said.delete(said.keys().next().value);
+  say.append(el("b", "", who));
+  if (re) { const q = el("button", "quote"); q.type = "button"; q.append(el("span", "", re.who === me ? "Kamu" : String(re.who)), el("span", "", String(re.text))); q.onclick = () => jump(re.k); say.append(q); }
+  say.append(...bits.map(b => b.name ? el("span", "at", "@" + b.name) : b));
+  const back = el("button", "ic answer"); back.type = "button"; back.title = "Balas"; back.setAttribute("aria-label", "Balas pesan " + (who === me ? "sendiri" : who)); back.onclick = () => answer({ k: m.k, who, text });
+  li.append(avatar(who), say, back); li.dataset.k = m.k;
+  const named = bits.some(b => b.name && b.name.toLowerCase() === me.toLowerCase()), replied = !!re && re.who === me;
+  if (who !== me && (named || replied)) li.classList.add("forme");
   // Pesan beruntun dari orang yang sama digabung, dan pesan sendiri tampil di kanan.
   const last = $("chat").lastElementChild; li.dataset.who = who;
-  li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me); addChat(li);
+  li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me);
+  if (who === me) stick = true;
+  addChat(li);
+  if (li.classList.contains("forme")) call(m, replied ? " membalas kamu" : " menyebut kamu");
 }
 function showNote(m){ addChat(el("li", "note", String(m.text))); }
 function showReact(m){
@@ -1632,7 +1762,8 @@ function showReact(m){
 }
 function addChat(li){
   $("chat").append(li); while ($("chat").children.length > 200) $("chat").firstChild.remove();
-  $("chat").scrollTop = 1e9;
+  // Yang sedang membaca pesan lama tidak ditarik ke bawah.
+  if (stick) $("chat").scrollTop = 1e9;
 }
 function tick(){
   if (!ready || !loaded) { if (!dragging) { $("seek").value = 0; $("t0").textContent = $("t1").textContent = "0:00"; fill($("seek")); } return; }
@@ -2049,7 +2180,13 @@ $("add").onsubmit = e => {
   else if (YT_KEY) search(v);
   else window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(v), "_blank", "noopener");
 };
-$("say").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (t) { act({ t: "chat", text: t }); $("text").value = ""; } };
+$("say").onsubmit = e => { e.preventDefault(); 
+  const t = $("text").value.trim();
+  if (!t) return;
+  // Pesan dan balasannya tetap di kolom kalau belum bisa dikirim.
+  if (!isHost && !(online() && hostAlive())) { toast("Belum tersambung ke host."); return; }
+  act({ t: "chat", text: t, re: replying || undefined }); $("text").value = ""; closeNames(); answer(null);
+};
 </script>
 </body>
 </html>
