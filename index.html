@@ -93,6 +93,8 @@ section{margin-bottom:24px}
 .check input{accent-color:var(--hot);width:18px;height:18px}
 #people li{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:32px;margin-bottom:6px;overflow-wrap:anywhere}
 #people button{padding:6px 12px;flex:none}
+#people .st{display:block;font-size:.85rem;line-height:1.3;color:var(--dim)}
+#people .bad{color:var(--hot)}
 #qr{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:340px;width:calc(100% - 32px)}
 #qr::backdrop{background:rgba(0,0,0,.65)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:8px}
@@ -431,7 +433,7 @@ function publish(measure = true){
   }
   S.at = Date.now();
   S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
-  S.roster = [...guests].map(([id, g]) => ({ id, name: g.name })); S.hostName = me;
+  S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g) })); S.hostName = me; S.hostSt = myStatus();
   const list = JSON.stringify(S.items);
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
   store.set("host", { code, S });
@@ -509,9 +511,10 @@ function fromGuest(id, name, m){
   let g = guests.get(id);
   if (!g) {
     if (guests.size >= 20) return;
-    guests.set(id, g = { name }); g.last = Date.now(); lastFull = 0; publish(); note(name + " bergabung");
+    guests.set(id, g = { name, st: toStatus(m.st) }); g.last = Date.now(); lastFull = 0; publish(); note(name + " bergabung");
   }
   g.last = Date.now();
+  if (m.t === "ping") { g.st = toStatus(m.st); g.bg = !!m.bg; }
   if (m.t === "need") { lastFull = 0; publish(); }
   else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
@@ -584,7 +587,7 @@ function promote(handed = false){
   S.pos = target(); offset = 0; resuming = false; isHost = true;
   localPaused = false; $("rejoin").hidden = true;
   S.term++; S.host = sid; guests.clear(); lastFull = 0;
-  if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now });
+  if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now, st: toStatus(r.st) });
   if (handed) guests.set(oldId, { name: old, last: now });
   for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
   showRole();
@@ -629,13 +632,13 @@ async function connect(){
     return c;
   });
 }
-function ping(){ if (online()) transmit({ t: "ping", a: Date.now() }); }
+function ping(){ if (online()) transmit({ t: "ping", a: Date.now(), st: myStatus(), bg: document.hidden }); }
 function beat(){
   if (isHost) {
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish();
-  } else { ping(); follow(); elect(); }
+  } else { ping(); follow(); elect(); renderPeople(); }
   showStatus();
 }
 /* ---------- Pemutar ---------- */
@@ -682,7 +685,7 @@ function resync(){
 function changed(e){
   if (e.data === 0 && isHost && S.playing && loaded === S.cur) { advance(true); publish(false); return; }
   if (e.data === 1) {
-    fails = 0;
+    fails = 0; badSong = null;
     if (localPaused) { localPaused = false; $("rejoin").hidden = true; }
     if (isHost && !S.playing && loaded === S.cur) S.playing = !S.done;
     const item = loaded === S.cur && S.items.find(x => x.k === S.cur);
@@ -700,11 +703,35 @@ let fails = 0;
 function failed(){
   const item = S.items.find(x => x.k === S.cur);
   toast((item ? item.title : "Video ini") + " tidak bisa diputar di luar YouTube. Coba versi lain.");
+  badSong = loaded;
   if (!isHost || loaded !== S.cur) return;
   // Kalau semua lagu gagal, berhenti supaya mode ulangi tidak berputar terus.
   if (++fails >= S.items.length) { fails = 0; S.playing = false; S.done = true; S.running = false; } else advance();
   publish(false);
 }
+
+// Status tiap orang. Tamu menitipkan statusnya di ping, host menyiarkannya bersama daftar orang.
+const STATUS = { play: "Mendengarkan", pause: "Dijeda", idle: "Siap", self: "Menjeda sendiri", buffer: "Memuat lagu", load: "Memuat pemutar", away: "Di latar belakang",
+  stuck: "Lagu belum jalan", error: "Lagu tidak bisa diputar", noplayer: "Pemutar YouTube tidak termuat", lost: "Koneksi bermasalah" };
+const BAD = ["stuck", "error", "noplayer", "lost"];
+let entered = 0, oddSince = 0, badSong = null;
+const toStatus = v => typeof v === "string" && Object.hasOwn(STATUS, v) ? v : "";
+function myStatus(){
+  const st = ready ? player.getPlayerState() : -1, odd = ready && S.playing && !!S.cur && !localPaused && st !== 1;
+  if (!odd) oddSince = 0; else if (!oddSince) oddSince = Date.now();
+  if (!ready) return Date.now() - entered > 12000 ? "noplayer" : "load";
+  if (!S.cur || S.done) return "idle";
+  if (badSong === S.cur) return "error";
+  if (!S.playing) return "pause";
+  if (document.hidden && st !== 1) return "away";
+  if (localPaused) return "self";
+  if (st === 1) return "play";
+  // Iklan dan jaringan lambat wajar beberapa detik. Lebih dari itu berarti lagunya tertahan.
+  return st !== 3 && Date.now() - oddSince > 6000 ? "stuck" : "buffer";
+}
+// Tab di latar belakang diperlambat browser, jadi diamnya belum tentu karena koneksi.
+const guestStatus = g => Date.now() - g.last > 12000 ? (g.bg ? "away" : "lost") : g.st;
+document.addEventListener("visibilitychange", () => { if (!isHost && key) ping(); });
 
 // Layar dijaga tetap menyala hanya selama lagu diputar. Browser melepasnya sendiri saat tab disembunyikan.
 let wake = null, wakeBusy = false, wakeRetry = 0;
@@ -790,12 +817,19 @@ function render(){
 }
 let drawnPeople = "";
 function renderPeople(){
-  const list = isHost ? [{ name: S.people[0] || "" }, ...S.roster] : S.people.map(name => ({ name })), key = JSON.stringify([isHost, list]);
-  if (key === drawnPeople) return;
-  drawnPeople = key;
+  const list = [{ name: S.people[0] || "", st: S.hostSt }, ...S.roster], key = JSON.stringify([isHost, list.map(p => [p.id, p.name])]);
+  if (key !== drawnPeople) { drawnPeople = key; drawPeople(list); }
+  // Teks status diganti di tempat, supaya tombol di sebelahnya tidak ikut digambar ulang.
+  list.forEach((p, i) => {
+    const mine = isHost ? !i : p.id === sid, st = mine ? myStatus() : !isHost && !i && S.host && !hostAlive() ? "lost" : toStatus(p.st), e = $("people").children[i].querySelector(".st"), text = STATUS[st] || "";
+    if (e.textContent !== text) e.textContent = text;
+    e.classList.toggle("bad", BAD.includes(st));
+  });
+}
+function drawPeople(list){
   $("people").replaceChildren(...list.map(p => {
-    const li = el("li"); li.append(el("span", "", p.name));
-    if (p.id) { const b = el("button", "", "Jadikan host"); b.setAttribute("aria-label", "Jadikan " + p.name + " host"); b.onclick = () => handover(p.id); li.append(b); }
+    const li = el("li"), who = el("span", "", p.name); who.append(el("span", "st")); li.append(who);
+    if (isHost && p.id) { const b = el("button", "", "Jadikan host"); b.setAttribute("aria-label", "Jadikan " + p.name + " host"); b.onclick = () => handover(p.id); li.append(b); }
     return li;
   }));
 }
@@ -864,6 +898,7 @@ $("enter").onsubmit = e => {
   e.preventDefault();
   if (!hosted) return;
   me = $("name").value.trim().slice(0, 24); if (!me) return;
+  entered = Date.now();
   try { localStorage.setItem("name", me); } catch {}
   if (typeof mqtt === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
   try { history.replaceState(null, "", "#room=" + code); } catch { location.hash = "room=" + code; }
