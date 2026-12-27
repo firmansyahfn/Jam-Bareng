@@ -59,9 +59,9 @@
    tint: warna aksen untuk tulisan di atas latar dan panel. ring: gelombang di panggung. */
 [data-theme=oranye]{color-scheme:dark;--bg:#12232b;--panel:#1d3a40;--line:#35595d;--text:#ffdab9;--dim:#b4cfd0;--deep:#0c191f;--hot:#ff8c00;--on:#12232b;--alt:#00a3e0;--onalt:#0c191f;--tint:#ffa133;--ring:#ffa42e}
 [data-theme=biru]{color-scheme:dark;--bg:#081f5c;--panel:#334eac;--line:#4966bd;--text:#fff9f0;--dim:#d0e3ff;--deep:#051544;--hot:#bad6eb;--on:#081f5c;--alt:#7096d1;--onalt:#051544;--tint:#bad6eb;--ring:#d0e3ff}
-[data-theme=hijau]{color-scheme:light;--soft:100%;--bg:#f8f1dc;--panel:#ebe1c4;--line:#d3c6a3;--text:#5a4636;--dim:#6f5a48;--deep:#fffbef;--hot:#668b4a;--on:#1c130c;--alt:#5a4636;--onalt:#f8f1dc;--tint:#44622d;--ring:#7a9d5f}
+[data-theme=hijau]{color-scheme:light;--shine:saturate(1.9) brightness(1.25);--near:.58;--far:.14;--soft:100%;--bg:#f8f1dc;--panel:#ebe1c4;--line:#d3c6a3;--text:#5a4636;--dim:#6f5a48;--deep:#fffbef;--hot:#668b4a;--on:#1c130c;--alt:#5a4636;--onalt:#f8f1dc;--tint:#44622d;--ring:#7a9d5f}
 [data-theme=ungu]{color-scheme:dark;--bg:#281e30;--panel:#40314a;--line:#654e64;--text:#f6d4cf;--dim:#d3b8c5;--deep:#1d1524;--hot:#d3b8c5;--on:#281e30;--alt:#d8928b;--onalt:#281e30;--tint:#e5a59e;--ring:#f6d4cf}
-[data-theme=pink]{color-scheme:light;--bg:#f7d4cd;--panel:#efbfb6;--line:#dba096;--text:#2e2023;--dim:#623e3a;--deep:#fdebe6;--hot:#e08d83;--on:#2b1a18;--alt:#8ba096;--onalt:#17211d;--tint:#862c27;--ring:#eba79d}
+[data-theme=pink]{color-scheme:light;--shine:saturate(1.9) brightness(1.25);--near:.58;--far:.14;--bg:#f7d4cd;--panel:#efbfb6;--line:#dba096;--text:#2e2023;--dim:#623e3a;--deep:#fdebe6;--hot:#e08d83;--on:#2b1a18;--alt:#8ba096;--onalt:#17211d;--tint:#862c27;--ring:#eba79d}
 [data-theme=kuning]{color-scheme:dark;--bg:#0a4a4a;--panel:#0f6665;--line:#117b7a;--text:#fffde8;--dim:#c9e5df;--deep:#073737;--hot:#fde529;--on:#073737;--alt:#50a5a6;--onalt:#052a2a;--tint:#fdf775;--ring:#fdf775}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -105,14 +105,23 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 
 /* Room */
 #glow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-#glow img{position:absolute;left:-10%;top:-20%;width:120%;height:90%;object-fit:cover;filter:blur(70px) saturate(1.3);opacity:.24}
+#glow img{position:absolute;left:-10%;top:-20%;width:120%;height:90%;object-fit:cover;filter:blur(70px) saturate(1.4);opacity:var(--far,.21)}
 #glow::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,var(--bg) 72%)}
+/* Cahaya dari gambar lagu di sekeliling kartu pemutar. Letaknya di belakang kartu, jadi tidak pernah menutupi video.
+   Di tema gelap, filter lum membuat bagian hitam pada gambar menjadi transparan. Jangan pakai mix-blend-mode, karena digambar ulang terus dan berat di HP. */
+.lit{position:relative;display:flow-root}
+#aura{position:absolute;inset:0 0 32px;z-index:-1;pointer-events:none;border-radius:30px;box-shadow:0 0 54px color-mix(in srgb,var(--hot) 34%,transparent);opacity:.4;transition:opacity .9s ease}
+.playing #aura{opacity:1}
+#aura svg{position:absolute}
+#aura img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border-radius:30px;filter:var(--shine,url(#lum) saturate(2) brightness(1.5)) blur(23px);opacity:var(--near,.8)}
 #room{max-width:1240px;margin:auto;padding:16px 24px 40px}
 header{display:flex;gap:10px;align-items:center;margin-bottom:18px}
 header .logo{width:46px;height:46px;flex:none;color:var(--text)}
 header .who{flex:1;min-width:0;line-height:1.3}
 header b{display:block;font-size:1.2rem;font-weight:800;letter-spacing:-.015em}
 header .dim{display:block}
+/* Alas lembut sewarna latar, supaya judul dan status tetap terbaca di atas cahaya lagu. */
+header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:color-mix(in srgb,var(--bg) 95%,transparent);box-shadow:0 0 9px 5px color-mix(in srgb,var(--bg) 95%,transparent);border-radius:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px}
 .video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);color:var(--text);border-radius:20px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0;display:block}
@@ -491,6 +500,7 @@ details[open]>summary{margin-bottom:8px}
   #next{flex:1}
   #sync{margin-left:auto}
   .deck{margin:0 -8px 26px;padding:8px;border-radius:28px}
+  #aura{inset:0 -8px 26px}
   .deck>:not(.video){margin-inline:10px}
   .deck .rings{right:-150px;bottom:-170px;width:440px;height:440px;margin:0}
   #rejoin,#recapNow{width:calc(100% - 20px)}
@@ -532,7 +542,7 @@ details[open]>summary{margin-bottom:8px}
   #room[data-tab=chat]:has(#votes:not([hidden])):has(#rejoin:not([hidden])){--min:810px}
   [data-tab=chat] .grid{flex:1;min-height:0;display:flex;flex-direction:column}
   [data-tab=chat] .grid>div{flex:none}
-  [data-tab=chat] .deck{margin-bottom:12px}
+  [data-tab=chat] .deck{margin-bottom:12px} [data-tab=chat] #aura{bottom:12px}
   [data-tab=chat] aside{flex:1;min-height:0;display:flex;flex-direction:column}
   [data-tab=chat] aside section{margin-bottom:10px}
   [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
@@ -595,6 +605,7 @@ details[open]>summary{margin-bottom:8px}
   </header>
   <div class="grid">
     <div>
+      <div class="lit"><div id="aura" aria-hidden="true"><svg width="0" height="0"><filter id="lum" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 1 1 1 0 0"/></filter></svg><img id="auraPic" alt="" hidden></div>
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="video"><div id="player"></div>
@@ -621,7 +632,7 @@ details[open]>summary{margin-bottom:8px}
         <label class="vol ic"><span class="sr">Volume</span><input type="range" id="vol" min="0" max="100" value="80"></label>
       </div>
       <p class="dim" id="votes" role="status" hidden></p>
-      </div>
+      </div></div>
       <section data-tab="queue">
         <h2>Antrean<span id="left" class="dim"></span></h2>
         <form id="add" class="row">
@@ -675,7 +686,7 @@ details[open]>summary{margin-bottom:8px}
       <section data-tab="people">
         <h2>Di room ini</h2>
         <ul id="people"></ul>
-        <div class="row tabs meta"><span class="dim grow">Kode room: <b class="code"></b></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
+        <div class="row tabs meta"><span class="dim grow"><span id="codeLine">Kode room: <b class="code"></b></span></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
         <details id="settings" hidden>
         <summary>Pengaturan room</summary>
         <label class="check"><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
@@ -1667,8 +1678,8 @@ function leaveSong(had){
   };
 }
 // Latar lama baru memudar setelah gambar yang baru selesai dimuat.
-function showGlow(pic, soft){
-  const glow = $("glowPic"), waiting = glow.style.opacity === "0"; let old = document.querySelector("#glow .old");
+function showGlow(glow, pic, soft){
+  const waiting = glow.style.opacity === "0"; let old = glow.parentNode.querySelector(".old");
   if (!pic || !soft) { if (old) old.remove(); glow.style.opacity = ""; glow.onload = glow.onerror = null; if (pic) glow.src = pic; return; }
   if (!waiting) { if (old) old.remove(); old = glow.cloneNode(); old.removeAttribute("id"); old.className = "old"; glow.after(old); }
   glow.style.opacity = "0";
@@ -1688,9 +1699,13 @@ function render(){
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("memo").textContent = memoOf(item); $("memo").hidden = !memoOf(item); $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
   $("idleText").textContent = can ? "Pilih lagu pertama, lalu dengarkan bersama di waktu yang sama." : "Tunggu sebentar, host akan memilih lagu pertama.";
-  const glow = $("glowPic"), pic = item ? "https://i.ytimg.com/vi/" + item.id + "/default.jpg" : "";
-  if (!item) showGlow(""); else if (glow.getAttribute("src") !== pic) showGlow(pic, swap && last && !glow.hidden);
-  glow.hidden = !item; if (enter) enter();
+  // mqdefault tidak punya garis hitam di atas dan bawah seperti default, jadi cahayanya tidak kusam.
+  const pic = item ? "https://i.ytimg.com/vi/" + item.id + "/mqdefault.jpg" : "";
+  for (const glow of [$("glowPic"), $("auraPic")]) {
+    if (!item) showGlow(glow, ""); else if (glow.getAttribute("src") !== pic) showGlow(glow, pic, swap && last && !glow.hidden);
+    glow.hidden = !item;
+  }
+  if (enter) enter();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
   $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
