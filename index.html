@@ -216,7 +216,17 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .dance[data-move="2"] .bd{animation:p-slide calc(var(--b)*2) ease-in-out infinite alternate}
 .dance[data-move="2"] .hd{animation:p-tilt calc(var(--b)*2) ease-in-out infinite alternate}
 .dance .nt{animation:p-note calc(var(--b)*5) ease-out infinite}.dance .nt+.nt{animation-delay:calc(var(--b)*2.5)}
-.asleep .bd{animation:p-breathe 2.6s ease-in-out infinite alternate}.asleep .hd{transform:rotate(5deg) translateY(3px)}
+/* Tidur: badannya rebah dengan kepala di bantal, lalu selimut menutupi badan. Perpindahannya diatur di morph(). */
+.pet .lie{transform-origin:60px 70px}.pet .pw{transform-origin:24px 126px}.pet .bl{transform-origin:96px 126px}.pet .br{transform-origin:94px 126px}
+.pet .zs{opacity:0;transform:translate(-46px,20px)}.pw{transform:translateY(16px) scale(.5)}.bl{transform:translate(26px,22px) scale(.55)}
+.asleep:not([data-react]) .lie{transform:translate(4px,12px) rotate(-76deg) scale(.86)}
+.asleep:not([data-react]) :is(.pw,.bl){opacity:1;transform:none}
+.asleep:not([data-react]) .zs{opacity:1}
+/* Kalau berjajar, kasurnya sedikit lebih ringkas supaya tidak bertumpuk. */
+.many .asleep:not([data-react]) .pw{transform:translate(7px) scale(.86)}.many .asleep:not([data-react]) .bl{transform:translate(-2px) scale(.96)}
+.asleep:not([data-react]) .tl{transform:scale(.3)}
+.asleep:not([data-react]) .bd{animation:p-breathe 2.6s ease-in-out infinite alternate}.asleep:not([data-react]) .br{animation:p-cover 2.6s ease-in-out infinite alternate}
+@keyframes p-cover{to{transform:scale(1.015,1.045)}}
 .asleep .zz{animation:p-note 3.6s ease-out infinite}.asleep .zz+.zz{animation-delay:1.8s}
 /* Reaksi: tiap emoji punya gerakan dan wajah sendiri, menggantikan joget selama 2,4 detik. */
 .pet[data-react] :is(.open,.sing){opacity:1}.pet[data-react] :is(.lids,.calm){opacity:0}.pet[data-react] :is(.zz,.nt){visibility:hidden}.pet[data-react]:not([data-react=party]) .ft{animation:none}
@@ -298,7 +308,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 #wears button{flex-direction:column;gap:2px;padding:8px 4px;border-radius:18px;background:var(--line);font-size:.85rem}
 #wears button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px;color:var(--text);border-color:transparent}
 #wears svg{display:block;width:62%;pointer-events:none}
-#wears .luv,#wears .tear,#wears .zz,#wears .nt,#wears .lids,#wears .calm{display:none}
+#wears .pw,#wears .bl,#wears .luv,#wears .tear,#wears .zz,#wears .nt,#wears .lids,#wears .calm{display:none}
 #petBox h3{margin:18px 0 10px;font-size:1rem;font-weight:700}
 #petBox p{margin:12px 0}
 #petBox form button{width:100%}
@@ -1472,7 +1482,7 @@ function faceOf(id, on){
   const k = id + "/" + on;
   if (!faces.has(k)) {
     const t = document.createElement("template"); t.innerHTML = petSvg(id, on); const s = t.content.firstChild;
-    for (const e of s.querySelectorAll(".ft,.tl,.aL,.aR,.lids,.luv,.calm,.tear,.nt,.zz")) e.remove();
+    for (const e of s.querySelectorAll(".pw,.bl,.ft,.tl,.aL,.aR,.lids,.luv,.calm,.tear,.nt,.zz")) e.remove();
     s.setAttribute("viewBox", "-1 -21 122 122"); s.setAttribute("width", 96); s.setAttribute("height", 96);
     faces.set(k, 'url("data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s)) + '")');
   }
@@ -1601,7 +1611,7 @@ const PETS = {
   kelinci: { name: "Kelinci", fur: "#ffffff", belly: "#ffe9ec", hp: "#8f7be8", back: '<circle cx="86" cy="112" r="9" fill="#fff"/>', ears: [BUN.replace("F", "#fff"), BUN.replace("F", "#fff")], nose: "#f08a98", teeth: 1 },
   panda: { name: "Panda", fur: "#ffffff", belly: "#ffffff", limb: "#3a3f52", hp: "#f2b632", ears: Array(2).fill('<circle cx="31" cy="25" r="13" fill="#3a3f52"/>'), mark: both('<ellipse cx="44" cy="53" rx="11" ry="13" transform="rotate(24 44 53)" fill="#3a3f52" stroke="none"/>'), eye: "#fff", nose: INK },
   pinguin: { name: "Pinguin", fur: "#4b5f8f", belly: "#ffffff", foot: "#f6a03c", hp: "#ef6a6a", mark: '<path d="M60 40c-6-9-29-7-29 13 0 17 14 25 29 25s29-8 29-25c0-20-23-22-29-13z" fill="#fff" stroke="none"/>', beak: 1 },
-  katak: { name: "Katak", fur: "#8bd06a", belly: "#e9f8c9", hp: "#f4f0e6", bumps: 1, eyeY: 24, eyeX: 38, wide: 1 }
+  katak: { name: "Katak", fur: "#8bd06a", belly: "#e9f8c9", hp: "#f4f0e6", quilt: "#5aa9e0", bumps: 1, eyeY: 24, eyeX: 38, wide: 1 }
 };
 // Aksesori. Letak topi dan pita di katak berbeda, karena matanya ada di atas kepala.
 const WEARS = { topi: "Topi", mahkota: "Mahkota", pita: "Pita", kacamata: "Kacamata", syal: "Syal" };
@@ -1624,6 +1634,8 @@ function petSvg(id, on){
   const hat = !HATS[on] ? "" : '<g class="mi"' + (p.bumps ? ' transform="' + (on === "pita" ? "translate(2 7) scale(.7)" : "translate(17 8) scale(.72)") + '"' : "") + ">" + HATS[on] + "</g>";
   const scarf = on !== "syal" ? "" : line("M73 90l5 17", "#c93f55", 8) + line("M43 86q17 9 34 0", "#e4576b", 9);
   return '<svg viewBox="-2 -14 124 146" aria-hidden="true" stroke="' + INK + '" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">' +
+    // Bantal, badan, lalu selimut. Bantal dan selimut hanya terlihat saat tidur.
+    '<g class="pw" opacity="0"><path d="M-12 100q-2-13 11-14 24-3 48 1 12 2 11 14v14q0 13-13 13-22 2-44 0-13-1-13-13z" fill="#fff"/><path d="M-3 118q22 4 52 0M-2 95q3 5 8 5M48 96q-3 5-7 5" fill="none" stroke="#b9c3dc" stroke-width="2.500"/></g><g class="lie">' +
     '<g class="ft">' + both('<ellipse cx="46" cy="123" rx="13" ry="6.500" fill="' + (p.foot || limb) + '"/>') + "</g>" +
     '<g class="bd">' + (p.back ? '<g class="tl">' + p.back + "</g>" : "") +
     '<path d="M39 82C31 96 30 122 43 124h34c13-2 12-28 4-42z" fill="' + p.fur + '"/><ellipse cx="60" cy="105" rx="16" ry="16" fill="' + p.belly + '" stroke="none"/>' +
@@ -1631,8 +1643,9 @@ function petSvg(id, on){
     '<g class="hd">' + ear + (p.bumps ? both('<circle cx="38" cy="25" r="14" fill="' + p.fur + '"/>') : "") + '<rect x="21" y="20" width="78" height="62" rx="31" fill="' + p.fur + '"/>' + (p.bumps ? both('<circle cx="38" cy="25" r="10.500" fill="#fff" stroke="none"/>') : "") + (p.mark || "") +
     line(p.bumps ? "M21 48C19 30 25 16 48 15H72C95 16 101 30 99 48" : "M20 48C18 5 102 5 100 48", p.hp, 4).replace(/<path/g, p.bumps ? '<path visibility="hidden"' : "<path") + both('<rect x="12" y="39" width="14" height="25" rx="7" fill="' + p.hp + '"/>') + (p.front || "") +
     both('<ellipse cx="34" cy="65" rx="6" ry="3.800" fill="#ff8f9c" fill-opacity=".75" stroke="none"/>') + (p.extra || "") + muzzle +
-    '<g class="open"><g class="ey">' + both(eye) + '</g></g><g class="lids">' + both(shut) + "</g>" + shades + '<g class="luv">' + both(heart) + '</g><g class="sing">' + sing + '</g><g class="calm">' + rest + "</g>" + tear(ex - 2) + tear(122 - ex) + hat + "</g></g>" +
-    note(6, 20) + note(108, 12) + zz(109, 6, 8) + zz(116, -10, 6) + "</svg>";
+    '<g class="open"><g class="ey">' + both(eye) + '</g></g><g class="lids">' + both(shut) + "</g>" + shades + '<g class="luv">' + both(heart) + '</g><g class="sing">' + sing + '</g><g class="calm">' + rest + "</g>" + tear(ex - 2) + tear(122 - ex) + hat + "</g></g></g>" +
+    '<g class="bl" opacity="0"><g class="br"><g class="mi" transform="translate(23 4) scale(.82 .97)"><path d="M65 126C60 104 62 74 72 57 80 45 102 46 113 62 122 76 126 104 126 120q0 7-7 7H70q-4 0-5-1z" fill="' + (p.quilt || p.hp) + '"/><path d="M88 70h.1M104 84h.1M86 98h.1M110 108h.1M92 116h.1M100 64h.1" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="7"/><path d="M61 126C55 104 58 74 69 56q4-6 10-2 4 3 1 8C71 79 70 104 75 121q1 6-6 6t-8-1z" fill="#fff"/></g></g></g>' +
+    note(6, 20) + note(108, 12) + '<g class="zs">' + zz(109, 6, 8) + zz(116, -10, 6) + "</g></svg>";
 }
 let pet = (() => { try { const p = localStorage.getItem("pet"); return p === "" || PETS[p] ? p : "kucing"; } catch { return "kucing"; } })(), drawnPet;
 const toWear = v => typeof v === "string" && Object.hasOwn(WEARS, v) ? v : "";
@@ -1641,8 +1654,26 @@ const danceOf = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0,
 const toPet = v => typeof v === "string" && Object.hasOwn(PETS, v) ? v : "";
 // Yang tidak sedang mendengarkan, misalnya menjeda sendiri atau koneksinya putus, pet-nya tidur.
 const awake = st => S.playing && !["self", "away", "stuck", "error", "noplayer", "lost"].includes(st);
+// Peralihan antara berdiri dan rebah. Tiap bagian mulai dari letak terakhirnya, jadi joget yang terpotong pun tidak melompat.
+// Angkanya: lama dan tunda dalam milidetik. Saat tidur bantal datang dulu dan selimut terakhir, saat bangun kebalikannya.
+const lying = b => b.matches(".asleep:not([data-react])"), limbs = [800, 0];
+const DOWN = { pw: [900, 0], lie: [1300, 350], bl: [1000, 1350], open: [350, 700], lids: [350, 700], sing: [350, 300], calm: [350, 300], zs: [700, 2100] };
+const RISE = { bl: [700, 0], open: [300, 350], lids: [300, 350], lie: [1200, 450], pw: [800, 1100], zs: [250, 0], sing: [300, 1200], calm: [300, 1200] };
+function morph(b, change, speed = 1){
+  const svg = b.querySelector("svg"), was = lying(b);
+  if (!svg || !b.offsetHeight) { change(); return; }
+  const list = [...svg.querySelectorAll(".pw,.lie,.bl,.zs,.bd,.hd,.ft,.tl,.aL,.aR,.eL,.eR,.open,.lids,.sing,.calm")], from = list.map(e => { const s = getComputedStyle(e); return { transform: s.transform, opacity: s.opacity }; });
+  change();
+  const now = lying(b); if (was === now) return;
+  if (calm.matches) { svg.animate([{ opacity: 0 }, {}], { duration: 200 }); return; }
+  list.forEach((e, i) => {
+    const [duration, delay] = (now ? DOWN : RISE)[e.classList[0]] || (now ? limbs : [900, 700]);
+    e.animate([from[i], {}], { duration: duration * speed, delay: delay * speed, easing: "cubic-bezier(.45,.05,.25,1)", fill: "backwards" });
+  });
+}
 function pose(b, on, item, id){
-  b.classList.toggle("dance", on); b.classList.toggle("asleep", !on);
+  const set = () => { b.classList.toggle("dance", on); b.classList.toggle("asleep", !on); };
+  if (b.matches(on ? ".asleep" : ".dance")) morph(b, set); else set();
   // Temponya sama untuk semua, gayanya berbeda tiap orang.
   if (item) { const n = danceOf(item.id); b.dataset.move = (n + (id ? danceOf(id) : 0)) % 3; b.style.setProperty("--b", (.42 + n % 7 * .025).toFixed(3) + "s"); }
 }
@@ -1676,9 +1707,13 @@ function showPets(){
 }
 const MOVES = { "❤️": "love", "🔥": "fire", "😂": "laugh", "👏": "clap", "😭": "cry", "🎉": "party" };
 function calmDown(b){ clearTimeout(b.calm); delete b.dataset.react; delete b.dataset.side; b.classList.remove("tos"); if (b.walk) { b.walk.cancel(); b.walk = null; } const e = b.querySelector(".em"); if (e) e.remove(); }
+// Yang sedang tidur bangun sebentar untuk bereaksi, lalu tidur lagi.
+const calmSoft = b => morph(b, () => calmDown(b), .8);
 function petReact(b, emoji){
-  calmDown(b); void b.offsetWidth;
-  b.dataset.react = MOVES[emoji]; const e = el("span", "em", emoji); e.setAttribute("aria-hidden", "true"); b.append(e); b.calm = setTimeout(calmDown, 2400, b);
+  morph(b, () => {
+    calmDown(b); void b.offsetWidth;
+    b.dataset.react = MOVES[emoji]; const e = el("span", "em", emoji); e.setAttribute("aria-hidden", "true"); b.append(e); b.calm = setTimeout(calmSoft, 2400, b);
+  }, .4);
 }
 // Dua orang mengirim reaksi yang sama dalam 3 detik: pet mereka saling menghampiri lalu tos.
 const sameReact = new Map();
@@ -1689,10 +1724,9 @@ function partner(m, r){
   sameReact.set(m.e, { r, who: String(m.who), t: now }); return null;
 }
 function clapHands(b, side){
-  calmDown(b); void b.offsetWidth;
-  b.dataset.react = "tos"; b.dataset.side = side; b.classList.add("tos");
+  morph(b, () => { calmDown(b); void b.offsetWidth; b.dataset.react = "tos"; b.dataset.side = side; b.classList.add("tos"); }, .3);
   if (side === "l") { const e = el("span", "em", "✨"); e.setAttribute("aria-hidden", "true"); b.append(e); }
-  b.calm = setTimeout(calmDown, 1800, b);
+  b.calm = setTimeout(calmSoft, 1800, b);
 }
 function highFive(a, b){
   calmDown(a); calmDown(b);
