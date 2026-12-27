@@ -11,7 +11,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Dengar Bareng</title>
 <style>
-:root{--bg:#12232b;--panel:#1a313b;--line:#31505c;--text:#f3eee3;--dim:#a9bdc1;--hot:#ff8a5c;--ink:#1c1410}
+:root{--bg:#12232b;--panel:#1a313b;--line:#31505c;--text:#f3eee3;--dim:#a9bdc1;--hot:#ff8a5c;--ink:#1c1410;--deep:#0d1a20}
+[data-theme=oranye]{--bg:#12232b;--panel:#1a313b;--line:#31505c;--dim:#a9bdc1;--hot:#ff8a5c;--deep:#0d1a20}
+[data-theme=biru]{--bg:#111d33;--panel:#1a2a47;--line:#33486e;--dim:#a9b7cf;--hot:#7db4ff;--deep:#0b1424}
+[data-theme=hijau]{--bg:#11261d;--panel:#193529;--line:#31573f;--dim:#a8c2b3;--hot:#6fdc9a;--deep:#0b1a13}
+[data-theme=ungu]{--bg:#1e1733;--panel:#2b2147;--line:#4a3b70;--dim:#b9afcf;--hot:#bf9bff;--deep:#140f24}
+[data-theme=pink]{--bg:#2b1524;--panel:#3c1f33;--line:#633a56;--dim:#cdb0c1;--hot:#ff8fc0;--deep:#1d0d18}
+[data-theme=kuning]{--bg:#25210f;--panel:#352f18;--line:#5a5130;--dim:#c6bfa3;--hot:#ffd257;--deep:#19160a}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
@@ -21,7 +27,7 @@ button:hover{border-color:var(--hot)}
 button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .main{background:var(--hot);border-color:var(--hot);color:var(--ink);font-weight:650}
-input[type=text]{background:#0d1a20;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
+input[type=text]{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
 input[type=range]{accent-color:var(--hot);width:100%}
 h1{font-size:2rem;line-height:1.15;margin:0 0 8px}
 h2{font-size:1.05rem;margin:0 0 10px}
@@ -34,7 +40,7 @@ header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14p
 header b{font-size:1.15rem}
 header .dim{flex:1;min-width:150px}
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
-.video{aspect-ratio:16/9;min-height:200px;width:100%;background:#0a1418;border-radius:12px;overflow:hidden}
+.video{aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);border-radius:12px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0}
 #title{font-size:1.25rem;font-weight:650;margin:12px 0 4px;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;align-items:center}
@@ -80,6 +86,9 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 section{margin-bottom:24px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--ink);padding:10px 16px;border-radius:10px;max-width:90vw}
 #rejoin{width:100%;margin-top:10px}
+#themes button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--hot);margin-right:7px;vertical-align:-2px}
+#themes button{color:var(--text)}
+#themes button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;min-height:32px}
 .check input{accent-color:var(--hot);width:18px;height:18px}
 #people li{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:32px;margin-bottom:6px;overflow-wrap:anywhere}
@@ -195,6 +204,10 @@ section{margin-bottom:24px}
         <label class="check" id="lockRow" hidden><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
         <label class="check" id="voteRow" hidden><input type="checkbox" id="useVote" checked> Tamu melewati lagu lewat vote</label>
         <label class="check" id="fairRow" hidden><input type="checkbox" id="useFair"> Giliran adil: lagu bergantian per orang</label>
+        <div id="themeRow" hidden>
+          <p class="dim" id="themeLabel">Warna room, berlaku untuk semua orang:</p>
+          <div class="row tabs tools" id="themes" role="group" aria-labelledby="themeLabel"></div>
+        </div>
       </section>
       <section data-tab="chat">
         <h2>Reaksi</h2>
@@ -247,7 +260,7 @@ const saved = store.get("host");
 let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false };
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye" };
 function restore(){ S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" }; }
 if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
@@ -594,7 +607,7 @@ function elect(){
   const i = S.roster.findIndex(r => r.id === sid), rank = i < 0 ? S.roster.length : i;
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
 }
-function showRole(){ $("lockRow").hidden = $("voteRow").hidden = $("fairRow").hidden = $("clearAll").hidden = !isHost; }
+function showRole(){ $("lockRow").hidden = $("voteRow").hidden = $("fairRow").hidden = $("clearAll").hidden = $("themeRow").hidden = !isHost; }
 function showStatus(){
   if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
   else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
@@ -708,6 +721,19 @@ async function keepAwake(){
 
 /* ---------- Tampilan ---------- */
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// Warna dasarnya ada di CSS, lewat atribut data-theme.
+const THEMES = { oranye: "Oranye", biru: "Biru", hijau: "Hijau", ungu: "Ungu", pink: "Pink", kuning: "Kuning" };
+$("themes").append(...Object.entries(THEMES).map(([k, name]) => {
+  const b = el("button", "", name); b.type = "button"; b.dataset.theme = k;
+  b.onclick = () => { if (isHost) { S.theme = k; publish(); } }; return b;
+}));
+function showTheme(){
+  const k = Object.hasOwn(THEMES, S.theme) ? S.theme : "oranye", root = document.documentElement;
+  if (root.dataset.theme === k) return;
+  root.dataset.theme = k;
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
+  for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.theme === k);
+}
 let drawn = "", opened = "";
 // Di layar kecil, tombol tiap lagu disembunyikan di balik ⋯ dan hanya satu yang terbuka.
 function showMenu(){
@@ -718,6 +744,7 @@ function showMenu(){
 }
 function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
+  showTheme();
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("play").textContent = S.playing ? "Jeda" : "Putar";
   $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
