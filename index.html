@@ -39,9 +39,13 @@ header .dim{flex:1;min-width:150px}
 .vol{flex:1;min-width:150px;display:flex;gap:10px;align-items:center}
 ul{list-style:none;margin:0;padding:0}
 #queue{margin-top:12px}
-#queue li{border-top:1px solid var(--line);padding:6px 0 10px}
-#queue .acts{display:flex;gap:8px;flex-wrap:wrap}
-#queue .acts button{padding:6px 12px}
+.songs li{border-top:1px solid var(--line);padding:6px 0 10px}
+.songs .acts{display:flex;gap:8px;flex-wrap:wrap}
+.songs .acts button{padding:6px 12px}
+.songs .name{padding:6px 0;overflow-wrap:anywhere}
+button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
+#lib{max-height:420px;overflow-y:auto;margin-top:12px}
+.tabs{flex-wrap:wrap}
 #queue .pick{width:100%;text-align:left;background:none;border:0;padding:6px 0}
 #queue .pick span{display:block;overflow-wrap:anywhere}
 #queue .now .t{color:var(--hot);font-weight:650}
@@ -61,7 +65,7 @@ ul{list-style:none;margin:0;padding:0}
 #float span{display:block;font-size:.75rem;background:var(--panel);border-radius:6px;padding:2px 6px}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
 @media(prefers-reduced-motion:reduce){#float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}}
-aside section{margin-bottom:24px}
+section{margin-bottom:24px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--ink);padding:10px 16px;border-radius:10px;max-width:90vw}
 #rejoin{width:100%;margin-top:10px}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;min-height:32px}
@@ -110,7 +114,17 @@ aside section{margin-bottom:24px}
         <p class="dim" id="hint" role="status">Ketik judul lalu pilih lagunya. Link YouTube langsung masuk antrean.</p>
         <button id="closeResults" type="button" hidden>Tutup hasil pencarian</button>
         <ul id="results"></ul>
-        <ul id="queue"></ul>
+        <ul id="queue" class="songs"></ul>
+      </section>
+      <section>
+        <h2>Lagu kamu</h2>
+        <div class="row tabs">
+          <button id="tabFav" type="button" aria-pressed="true">Favorit</button>
+          <button id="tabHist" type="button" aria-pressed="false">Riwayat</button>
+          <button id="clearHist" type="button" hidden>Hapus semua riwayat</button>
+        </div>
+        <ul id="lib" class="songs"></ul>
+        <p class="dim" id="libHint"></p>
       </section>
     </div>
     <aside>
@@ -474,6 +488,8 @@ function changed(e){
   if (e.data === 1) {
     if (localPaused) { localPaused = false; $("rejoin").hidden = true; }
     if (isHost && !S.playing && loaded === S.cur) S.playing = !S.done;
+    const item = loaded === S.cur && S.items.find(x => x.k === S.cur);
+    if (item) remember(item);
     if (isHost) publish(); else follow();
   }
   if (e.data === 2 && S.playing && !pausing) { pausing = true; setTimeout(() => {
@@ -500,9 +516,9 @@ function render(){
   $("add").querySelector("button").disabled = !can;
   $("people").textContent = S.people.join(", ");
   $("open").checked = S.open;
-  const key = JSON.stringify([S.items, S.cur, can]);
+  const key = JSON.stringify([S.items, S.cur, can, songs("favorites").map(x => x.id)]);
   if (key === drawn) return;
-  drawn = key;
+  drawn = key; fixTitles();
   const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
   $("queue").replaceChildren(...S.items.map((x, i) => {
     const li = el("li", x.k === S.cur ? "now" : ""), b = el("button", "pick");
@@ -516,6 +532,7 @@ function render(){
     add("↑", "Naikkan", { t: "move", d: -1 }, i === 0);
     add("↓", "Turunkan", { t: "move", d: 1 }, i === S.items.length - 1);
     if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, i === at + 1);
+    const fav = star(x); fav.dataset.f = x.k + "fav"; acts.append(fav);
     add("Hapus", "Hapus", { t: "remove" }, false);
     li.append(b, acts); return li;
   }));
@@ -587,6 +604,71 @@ $("vol").oninput = () => { if (ready) player.setVolume(+$("vol").value); };
 $("seek").oninput = () => { dragging = true; $("t0").textContent = fmt(+$("seek").value); };
 $("seek").onchange = () => { dragging = false; act({ t: "seek", pos: +$("seek").value }); };
 $("open").onchange = () => { S.open = $("open").checked; publish(); };
+/* ---------- Favorit dan riwayat: hanya tersimpan di perangkat ini ---------- */
+const LIMIT = { favorites: 300, history: 100 };
+let tab = "favorites";
+function songs(k){
+  try {
+    const a = JSON.parse(localStorage.getItem(k));
+    return Array.isArray(a) ? a.filter(x => x && /^[\w-]{11}$/.test(x.id)).map(x => ({ id: x.id, title: String(x.title || "Video " + x.id) })) : [];
+  } catch { return []; }
+}
+function keep(k, list){
+  try { localStorage.setItem(k, JSON.stringify(list.slice(0, LIMIT[k]))); }
+  catch { toast("Browser ini tidak mengizinkan penyimpanan."); }
+  renderLib();
+}
+const isFav = id => songs("favorites").some(x => x.id === id);
+function toggleFav(x){
+  const list = songs("favorites"), rest = list.filter(y => y.id !== x.id);
+  if (rest.length === list.length && list.length >= LIMIT.favorites) { toast("Favorit sudah penuh."); return; }
+  keep("favorites", rest.length < list.length ? rest : [{ id: x.id, title: x.title }, ...list]); render();
+}
+function remember(x){
+  const list = songs("history");
+  if (!list.length || list[0].id !== x.id) keep("history", [{ id: x.id, title: x.title }, ...list.filter(y => y.id !== x.id)]);
+}
+// Judul asli kadang baru datang setelah lagunya tersimpan.
+function fixTitles(){
+  const real = new Map(S.items.filter(x => x.title !== "Video " + x.id).map(x => [x.id, x.title]));
+  for (const k of ["favorites", "history"]) {
+    const list = songs(k); let dirty = false;
+    for (const x of list) if (x.title === "Video " + x.id && real.has(x.id)) { x.title = real.get(x.id); dirty = true; }
+    if (dirty) keep(k, list);
+  }
+}
+function star(x){
+  const on = isFav(x.id), b = el("button", "", on ? "★ Favorit" : "☆ Favorit");
+  b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", (on ? "Hapus dari favorit: " : "Simpan ke favorit: ") + x.title);
+  b.onclick = () => toggleFav(x); return b;
+}
+function queueSong(x){
+  if (!isHost && !S.open) { toast("Host sedang mengunci antrean."); return false; }
+  if (!isHost && !(online() && hostAlive())) { toast("Belum tersambung ke host."); return false; }
+  act({ t: "add", id: x.id }); toast("Ditambahkan: " + x.title); return true;
+}
+function renderLib(){
+  const fav = tab === "favorites", list = songs(tab);
+  $("tabFav").setAttribute("aria-pressed", fav); $("tabHist").setAttribute("aria-pressed", !fav);
+  $("clearHist").hidden = fav || !list.length;
+  $("libHint").textContent = list.length ? "Hanya tersimpan di browser ini." : fav ? "Belum ada favorit. Tekan ☆ Favorit pada lagu di antrean." : "Belum ada riwayat. Lagu yang diputar akan muncul di sini.";
+  $("lib").replaceChildren(...list.map(x => {
+    const li = el("li"), acts = el("div", "acts"), add = el("button", "", "Tambah ke antrean");
+    add.setAttribute("aria-label", "Tambah ke antrean: " + x.title); add.onclick = () => queueSong(x);
+    acts.append(add, star(x));
+    if (!fav) {
+      const r = el("button", "", "Hapus"); r.setAttribute("aria-label", "Hapus dari riwayat: " + x.title);
+      r.onclick = () => keep("history", songs("history").filter(y => y.id !== x.id)); acts.append(r);
+    }
+    li.append(el("div", "name", x.title), acts); return li;
+  }));
+}
+$("tabFav").onclick = () => { tab = "favorites"; renderLib(); };
+$("tabHist").onclick = () => { tab = "history"; renderLib(); };
+$("clearHist").onclick = () => { if (confirm("Hapus semua riwayat lagu di browser ini?")) keep("history", []); };
+addEventListener("storage", e => { if (e.key === "favorites" || e.key === "history") { renderLib(); render(); } });
+renderLib();
+
 const HINT = $("hint").textContent, found = new Map();
 let searchNo = 0;
 function closeResults(){ searchNo++; $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = HINT; }
@@ -617,9 +699,7 @@ async function search(q){
     img.src = "https://i.ytimg.com/vi/" + x.id + "/mqdefault.jpg"; img.alt = "";
     s.append(el("span", "t", x.title), el("span", "dim", x.by)); b.type = "button"; b.append(img, s);
     b.onclick = () => {
-      if (!isHost && !S.open) { toast("Host sedang mengunci antrean."); return; }
-      if (!isHost && !(online() && hostAlive())) { toast("Belum tersambung ke host."); return; }
-      act({ t: "add", id: x.id }); toast("Ditambahkan: " + x.title); $("link").value = ""; closeResults();
+      if (queueSong(x)) { $("link").value = ""; closeResults(); }
     };
     li.append(b); return li;
   }));
