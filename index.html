@@ -52,9 +52,12 @@ ul{list-style:none;margin:0;padding:0}
 button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #lib{max-height:420px;overflow-y:auto;margin-top:12px}
 .tabs{flex-wrap:wrap}
+#saveList{margin-top:12px}
 .tools{gap:8px}
 .tools button{padding:8px 10px;font-size:.9rem}
-#queue .pick{width:100%;text-align:left;background:none;border:0;padding:6px 0}
+#queue .head{display:flex;gap:8px;align-items:center}
+#queue .pick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0}
+#queue .more{display:none}
 #queue .pick:disabled{opacity:1}
 #queue .pick span{display:block;overflow-wrap:anywhere}
 #queue .now .t{color:var(--hot);font-weight:650}
@@ -94,6 +97,10 @@ section{margin-bottom:24px}
   #bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
   #bar button{padding:8px 2px;font-size:.9rem}
   #lib{max-height:none}
+  #queue li{padding:2px 0}
+  #queue .more{display:block;flex:none;padding:6px 14px}
+  #queue .acts{display:none}
+  #queue .open .acts{display:flex;padding-bottom:10px}
   #chat{height:36vh;min-height:200px}
   #msg{bottom:84px}
 }
@@ -162,11 +169,22 @@ section{margin-bottom:24px}
         <h2>Lagu kamu</h2>
         <div class="row tabs">
           <button id="tabFav" type="button" aria-pressed="true">Favorit</button>
+          <button id="tabPlay" type="button" aria-pressed="false">Playlist</button>
           <button id="tabHist" type="button" aria-pressed="false">Riwayat</button>
           <button id="clearHist" type="button" hidden>Hapus semua riwayat</button>
         </div>
+        <form id="saveList" class="row" hidden>
+          <input class="grow" type="text" id="listName" maxlength="60" placeholder="Nama playlist" aria-label="Nama playlist" autocomplete="off">
+          <button>Simpan antrean</button>
+        </form>
         <ul id="lib" class="songs"></ul>
         <p class="dim" id="libHint"></p>
+        <div class="row tabs tools">
+          <button id="backup" type="button">Simpan cadangan</button>
+          <button id="restore" type="button">Buka cadangan</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="dim">Cadangan berisi favorit dan playlist, untuk dipindahkan ke perangkat lain.</p>
       </section>
     </div>
     <aside>
@@ -328,6 +346,7 @@ function command(c, who, trusted, id = sid){
     if (!fresh.length) return;
     S.items.push(...fresh);
     if (!S.cur || S.done) start(fresh[0]);
+    for (const x of fresh) if (x.title === "Video " + x.id) fetchTitle(x);
     note(who + " menambahkan " + fresh.length + " lagu dari playlist");
   } else if (c.t === "clear") {
     if (c.all) {
@@ -382,7 +401,7 @@ function fetchTitle(item){
 function send(m){ transmit(m); }
 // Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
 function record(who, text){
-  S.log = [...S.log, { k: rid(8), who, text }].slice(-12);
+  S.log = [...S.log, { k: rid(8), who, text }].slice(-24);
   showLog(); publish();
 }
 function note(text){ if (isHost) record("", text); }
@@ -495,7 +514,11 @@ function fromHost(from, m){
     if (!Array.isArray(m.S.items)) {
       if (!m.S.rev || m.S.rev !== S.rev) {
         // Daftar versi ini belum sampai ke sini, jadi minta ke host.
-        if (from === S.host) lastHost = Date.now();
+        if (from === S.host) {
+          lastHost = Date.now();
+          // Chat di siaran ini tetap ditampilkan walaupun daftar lagunya belum lengkap.
+          if (m.S.term === S.term && m.S.at >= S.at && Array.isArray(m.S.log)) { S.log = m.S.log; showLog(); }
+        }
         if (!isHost && Date.now() - lastNeed > 1000) { lastNeed = Date.now(); transmit({ t: "need" }); }
         return;
       }
@@ -685,7 +708,14 @@ async function keepAwake(){
 
 /* ---------- Tampilan ---------- */
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-let drawn = "";
+let drawn = "", opened = "";
+// Di layar kecil, tombol tiap lagu disembunyikan di balik ⋯ dan hanya satu yang terbuka.
+function showMenu(){
+  for (const li of $("queue").children) {
+    const on = li.dataset.k === opened;
+    li.classList.toggle("open", on); li.querySelector(".more").setAttribute("aria-expanded", on);
+  }
+}
 function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   $("title").textContent = item ? item.title : "Belum ada lagu";
@@ -722,8 +752,12 @@ function render(){
     if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, S.fair || i === at + 1);
     const fav = star(x); fav.dataset.f = x.k + "fav"; acts.append(fav);
     add("Hapus", "Hapus", { t: "remove" }, byVote && x.k === S.cur);
-    li.append(b, acts); return li;
+    const head = el("div", "head"), more = el("button", "more", "⋯");
+    more.setAttribute("aria-label", "Pilihan untuk " + x.title); more.dataset.f = x.k + "more"; li.dataset.k = x.k;
+    more.onclick = () => { opened = opened === x.k ? "" : x.k; showMenu(); };
+    head.append(b, more); li.append(head, acts); return li;
   }));
+  showMenu();
   // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
   if (focus) for (const b of $("queue").querySelectorAll("[data-f]")) if (b.dataset.f === focus) b.focus();
 }
@@ -859,19 +893,74 @@ $("open").onchange = () => { S.open = $("open").checked; publish(); };
 $("useVote").onchange = () => { S.vote = $("useVote").checked; S.votes = []; publish(); };
 $("useFair").onchange = () => { S.fair = $("useFair").checked; arrange(); publish(); };
 /* ---------- Favorit dan riwayat: hanya tersimpan di perangkat ini ---------- */
-const LIMIT = { favorites: 300, history: 100 };
+const LIMIT = { favorites: 300, history: 100, playlists: 50 };
 let tab = "favorites";
-function songs(k){
-  try {
-    const a = JSON.parse(localStorage.getItem(k));
-    return Array.isArray(a) ? a.filter(x => x && /^[\w-]{11}$/.test(x.id)).map(x => ({ id: x.id, title: String(x.title || "Video " + x.id) })) : [];
-  } catch { return []; }
-}
+const clean = a => Array.isArray(a) ? a.filter(x => x && /^[\w-]{11}$/.test(x.id)).map(x => ({ id: x.id, title: String(x.title || "Video " + x.id).slice(0, 200) })) : [];
+const unique = a => [...new Map(a.map(x => [x.id, x])).values()];
+function songs(k){ try { return clean(JSON.parse(localStorage.getItem(k))); } catch { return []; } }
 function keep(k, list){
+  let ok = true;
   try { localStorage.setItem(k, JSON.stringify(list.slice(0, LIMIT[k]))); }
-  catch { toast("Browser ini tidak mengizinkan penyimpanan."); }
-  renderLib();
+  catch { ok = false; toast("Gagal menyimpan. Penyimpanan browser penuh atau tidak diizinkan."); }
+  renderLib(); return ok;
 }
+const cleanLists = a => Array.isArray(a) ? a.filter(p => p && typeof p.name === "string" && p.name.trim()).map(p => ({ name: p.name.trim().slice(0, 60), songs: unique(clean(p.songs)).slice(0, MAX) })).filter(p => p.songs.length) : [];
+function playlists(){ try { return cleanLists(JSON.parse(localStorage.getItem("playlists"))); } catch { return []; } }
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+$("saveList").onsubmit = e => {
+  e.preventDefault();
+  const name = $("listName").value.trim().slice(0, 60), list = playlists(), old = list.find(p => sameName(p.name, name));
+  if (!S.items.length) { toast("Antrean masih kosong."); return; }
+  if (!name) { toast("Beri nama playlist dulu."); $("listName").focus(); return; }
+  if (!old && list.length >= LIMIT.playlists) { toast("Sudah ada " + LIMIT.playlists + " playlist. Hapus salah satu dulu."); return; }
+  if (old && !confirm("Playlist \"" + old.name + "\" sudah ada. Ganti isinya dengan antrean sekarang?")) return;
+  const made = { name, songs: unique(clean(S.items)) };
+  if (keep("playlists", [made, ...list.filter(p => p !== old)])) { $("listName").value = ""; toast("Playlist disimpan: " + name + " (" + made.songs.length + " lagu)."); }
+};
+function loadList(p){
+  if (!canAdd()) return;
+  const fresh = p.songs.filter(x => !isDouble(x.id)), put = fresh.slice(0, MAX - S.items.length);
+  if (put.length) act({ t: "addMany", list: put });
+  toast([put.length ? put.length + " lagu ditambahkan." : "Semua lagunya sudah ada di antrean.", put.length && fresh.length < p.songs.length && (p.songs.length - fresh.length) + " dilewati karena sudah ada.",
+    put.length < fresh.length && "Sisanya tidak muat karena antrean maksimal " + MAX + " lagu."].filter(Boolean).join(" "));
+}
+function download(file){
+  const a = el("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$("backup").onclick = async () => {
+  const favorites = songs("favorites"), lists = playlists();
+  if (!favorites.length && !lists.length) { toast("Belum ada favorit atau playlist untuk dicadangkan."); return; }
+  const file = new File([JSON.stringify({ app: "dengar-bareng", version: 1, favorites, playlists: lists }, null, 1)], "dengar-bareng-cadangan-" + new Date().toISOString().slice(0, 10) + ".json", { type: "application/json" });
+  // Aplikasi yang dipasang di iPhone tidak selalu bisa mengunduh, jadi pakai menu Bagikan.
+  if (navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  download(file); toast("Cadangan diunduh: " + favorites.length + " favorit dan " + lists.length + " playlist.");
+};
+$("restore").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async () => {
+  const file = $("restoreFile").files[0]; let d;
+  if (!file) return;
+  try { if (file.size > 1e7) throw 0; d = JSON.parse(await file.text()); if (d.app !== "dengar-bareng") throw 0; }
+  catch { toast("File itu bukan cadangan Dengar Bareng."); return; }
+  finally { $("restoreFile").value = ""; }
+  // Isi cadangan ditambahkan. Yang sudah tersimpan di sini tidak ditimpa.
+  const favs = songs("favorites"), lists = playlists(), moreFavs = unique(clean(d.favorites)).filter(x => !favs.some(y => y.id === x.id)), moreLists = [];
+  const ids = p => p.songs.map(x => x.id).join();
+  for (const p of cleanLists(d.playlists)) {
+    const all = [...lists, ...moreLists], base = p.name.replace(/ \(\d+\)$/, "");
+    if (all.some(q => ids(q) === ids(p) && sameName(q.name.replace(/ \(\d+\)$/, ""), base))) continue;
+    let name = p.name;
+    for (let n = 2; all.some(q => sameName(q.name, name)); n++) name = base.slice(0, 54) + " (" + n + ")";
+    moreLists.push({ ...p, name });
+  }
+  const f = Math.min(moreFavs.length, Math.max(0, LIMIT.favorites - favs.length)), l = Math.min(moreLists.length, Math.max(0, LIMIT.playlists - lists.length));
+  if (f && !keep("favorites", [...favs, ...moreFavs])) return;
+  if (l && !keep("playlists", [...lists, ...moreLists])) return;
+  render();
+  toast((f || l ? "Cadangan dibuka: " + f + " favorit dan " + l + " playlist ditambahkan." : "Tidak ada yang baru di cadangan itu.") + (f < moreFavs.length || l < moreLists.length ? " Sebagian tidak muat karena sudah penuh." : ""));
+};
 const isFav = id => songs("favorites").some(x => x.id === id);
 function toggleFav(x){
   const list = songs("favorites"), rest = list.filter(y => y.id !== x.id);
@@ -911,10 +1000,21 @@ function queueSong(x){
   act({ t: "add", id: x.id, again }); toast(title ? "Ditambahkan: " + title : "Lagu ditambahkan."); return true;
 }
 function renderLib(){
-  const fav = tab === "favorites", list = songs(tab);
-  $("tabFav").setAttribute("aria-pressed", fav); $("tabHist").setAttribute("aria-pressed", !fav);
-  $("clearHist").hidden = fav || !list.length;
-  $("libHint").textContent = list.length ? "Hanya tersimpan di browser ini." : fav ? "Belum ada favorit. Tekan ☆ Favorit pada lagu di antrean." : "Belum ada riwayat. Lagu yang diputar akan muncul di sini.";
+  const fav = tab === "favorites", hist = tab === "history", list = hist || fav ? songs(tab) : playlists();
+  $("tabFav").setAttribute("aria-pressed", fav); $("tabHist").setAttribute("aria-pressed", hist); $("tabPlay").setAttribute("aria-pressed", !fav && !hist);
+  $("clearHist").hidden = !hist || !list.length; $("saveList").hidden = fav || hist;
+  $("libHint").textContent = list.length ? "Hanya tersimpan di browser ini." : fav ? "Belum ada favorit. Tekan ☆ Favorit pada lagu di antrean." : !hist ? "Belum ada playlist. Beri nama untuk menyimpan semua lagu di antrean sekarang." : "Belum ada riwayat. Lagu yang diputar akan muncul di sini.";
+  if (!fav && !hist) {
+    $("lib").replaceChildren(...list.map(p => {
+      const li = el("li"), acts = el("div", "acts"), add = el("button", "", "Tambah ke antrean"), del = el("button", "", "Hapus"), name = el("div", "name", p.name);
+      name.append(el("div", "dim", p.songs.length + " lagu"));
+      add.setAttribute("aria-label", "Tambah ke antrean: " + p.name); add.onclick = () => loadList(p);
+      del.setAttribute("aria-label", "Hapus playlist: " + p.name);
+      del.onclick = () => { if (confirm("Hapus playlist \"" + p.name + "\"?")) keep("playlists", playlists().filter(q => q.name !== p.name)); };
+      acts.append(add, del); li.append(name, acts); return li;
+    }));
+    return;
+  }
   $("lib").replaceChildren(...list.map(x => {
     const li = el("li"), acts = el("div", "acts"), add = el("button", "", "Tambah ke antrean");
     add.setAttribute("aria-label", "Tambah ke antrean: " + x.title); add.onclick = () => queueSong(x);
@@ -927,9 +1027,10 @@ function renderLib(){
   }));
 }
 $("tabFav").onclick = () => { tab = "favorites"; renderLib(); };
+$("tabPlay").onclick = () => { tab = "playlists"; renderLib(); };
 $("tabHist").onclick = () => { tab = "history"; renderLib(); };
 $("clearHist").onclick = () => { if (confirm("Hapus semua riwayat lagu di browser ini?")) keep("history", []); };
-addEventListener("storage", e => { if (e.key === "favorites" || e.key === "history") { renderLib(); render(); } });
+addEventListener("storage", e => { if (e.key in LIMIT) { renderLib(); render(); } });
 renderLib();
 
 const HINT = $("hint").textContent, found = new Map();
