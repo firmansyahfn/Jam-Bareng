@@ -357,20 +357,20 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #left{margin-left:6px;font-weight:500}
 #clearPlayed:disabled{display:none}
 #queue:empty::before,#chat:empty::before{content:"Antrean masih kosong. Lagu pertama yang ditambahkan langsung diputar.";display:block;padding:26px 20px;border-radius:14px;background:var(--panel);color:var(--dim);text-align:center}
-#queue li,#lib li{display:flex;align-items:center;gap:10px}
-#queue .head{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
-#queue .pick{flex:1;min-width:0;justify-content:flex-start;gap:14px;text-align:left;background:none;border:0;border-radius:10px;padding:0;font-weight:400}
-#queue .more{display:none}
-#queue .pick:disabled{opacity:1}
-#queue .like{flex:none;gap:5px;min-width:44px;padding:0 8px;background:none;border-color:transparent;color:var(--dim);font-size:.9rem;font-variant-numeric:tabular-nums}
-#queue .like:hover{color:var(--text);background:var(--line)}
-#queue .like[aria-pressed=true]{color:var(--tint)}
+:is(#queue,.ghost) li,#lib li{display:flex;align-items:center;gap:10px}
+:is(#queue,.ghost) .head{display:flex;gap:8px;align-items:center;flex:1;min-width:0}
+:is(#queue,.ghost) .pick{flex:1;min-width:0;justify-content:flex-start;gap:14px;text-align:left;background:none;border:0;border-radius:10px;padding:0;font-weight:400}
+:is(#queue,.ghost) .more{display:none}
+:is(#queue,.ghost) .pick:disabled{opacity:1}
+:is(#queue,.ghost) .like{flex:none;gap:5px;min-width:44px;padding:0 8px;background:none;border-color:transparent;color:var(--dim);font-size:.9rem;font-variant-numeric:tabular-nums}
+:is(#queue,.ghost) .like:hover{color:var(--text);background:var(--line)}
+:is(#queue,.ghost) .like[aria-pressed=true]{color:var(--tint)}
 .txt{min-width:0;flex:1}
 .txt span{display:block}
 .txt .t{overflow-wrap:anywhere;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#queue .pic{width:96px}
-#queue .now{background:var(--panel)}
-#queue .now .t{color:var(--tint);font-weight:750}
+:is(#queue,.ghost) .pic{width:96px}
+:is(#queue,.ghost) .now{background:var(--panel)}
+:is(#queue,.ghost) .now .t{color:var(--tint);font-weight:750}
 .eq{position:absolute;inset:0;display:flex;gap:4px;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
 .eq i{width:4px;height:18px;border-radius:2px;background:var(--hot);transform:scaleY(.3)}
 .playing .eq i{animation:eq .9s ease-in-out infinite alternate}
@@ -491,6 +491,20 @@ dialog:not([open])::backdrop{opacity:0}
 @starting-style{dialog[open]{opacity:0;transform:translateY(22px) scale(.96)}dialog[open]::backdrop{opacity:0}}
 #msg{animation:toast .6s cubic-bezier(.3,.1,.2,1);transition:opacity .4s ease,display .4s allow-discrete}
 #msg[hidden]{opacity:0;pointer-events:none}
+/* Bagian yang tadinya tersembunyi masuk pelan setiap kali ditampilkan. */
+#suggest,#votes,#reply,#names,#rejoin,#recapNow,#fairHint,#saveList,#closeResults,#clearHist,#queue:empty::before,#chat:empty::before{animation:show .6s cubic-bezier(.3,.1,.2,1) backwards}
+@keyframes show{from{opacity:0;transform:translateY(12px)}}
+/* Ikon putar dan jeda bergantian. Dua nama berbeda supaya animasinya selalu mulai lagi. */
+#play::before{animation:toPlay .5s cubic-bezier(.3,1.3,.5,1)}.playing #play::before{animation:toPause .5s cubic-bezier(.3,1.3,.5,1)}
+@keyframes toPlay{from{opacity:0;transform:scale(.4) rotate(-60deg)}}
+@keyframes toPause{from{opacity:0;transform:scale(.4) rotate(60deg)}}
+.waiting{animation:waiting 1.4s ease-in-out infinite alternate}
+@keyframes waiting{to{opacity:.4}}
+/* Salinan baris lagu yang baru dihapus, memudar di tempat lamanya. */
+section[data-tab=queue]{position:relative}
+.ghost{position:absolute;margin:0;padding:0;list-style:none;pointer-events:none}
+.pic img,#results img{transition:transform .6s cubic-bezier(.3,.1,.2,1)}
+@media(hover:hover){button:hover>.pic img,#results button:hover img{transform:scale(1.07)}}
 @keyframes toast{from{opacity:0;transform:translate(-50%,16px)}}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
@@ -522,14 +536,14 @@ details[open]>summary{margin-bottom:8px}
 }
 /* Kalau kolom antrean sempit, tombol tiap lagu pindah ke balik ⋯ supaya judulnya terbaca. */
 @media(max-width:1080px){
-  #queue li{flex-wrap:wrap}
-  #queue .head{flex-basis:100%}
-  #queue .more{display:inline-flex;flex:none;width:40px;padding:0;background:none;font-size:1.3rem}
-  #queue .acts{display:none}
-  #queue .open .acts{display:flex}
-  #queue .acts{flex-wrap:wrap;gap:6px;flex-basis:100%;padding:4px 0 6px}
-  #queue .acts button{gap:8px;width:auto;padding:6px 14px;font-size:.9rem;background:var(--line);color:var(--text)}
-  #queue .acts .ic::before{width:17px;height:17px}
+  :is(#queue,.ghost) li{flex-wrap:wrap}
+  :is(#queue,.ghost) .head{flex-basis:100%}
+  :is(#queue,.ghost) .more{display:inline-flex;flex:none;width:40px;padding:0;background:none;font-size:1.3rem}
+  :is(#queue,.ghost) .acts{display:none}
+  :is(#queue,.ghost) .open .acts{display:flex}
+  :is(#queue,.ghost) .acts{flex-wrap:wrap;gap:6px;flex-basis:100%;padding:4px 0 6px}
+  :is(#queue,.ghost) .acts button{gap:8px;width:auto;padding:6px 14px;font-size:.9rem;background:var(--line);color:var(--text)}
+  :is(#queue,.ghost) .acts .ic::before{width:17px;height:17px}
 }
 @media(max-width:800px){
   /* Isi tab yang sedang bergeser masuk tidak boleh membuat halaman ikut bergeser ke samping. */
@@ -565,11 +579,11 @@ details[open]>summary{margin-bottom:8px}
   #bar button::before{width:23px;height:23px}
   #bar button[aria-pressed=true]{color:var(--onalt);background:var(--alt);font-weight:700}
   .pic{width:68px}
-  #queue .pic{width:56px;aspect-ratio:1;border-radius:12px}
-  #queue .head{gap:4px}
-  #queue .pick{gap:10px}
-  #queue .txt .t{-webkit-line-clamp:3}
-  #queue .like{flex-direction:column;gap:1px;min-width:40px;padding:0;font-size:.82rem;line-height:1.2}
+  :is(#queue,.ghost) .pic{width:56px;aspect-ratio:1;border-radius:12px}
+  :is(#queue,.ghost) .head{gap:4px}
+  :is(#queue,.ghost) .pick{gap:10px}
+  :is(#queue,.ghost) .txt .t{-webkit-line-clamp:3}
+  :is(#queue,.ghost) .like{flex-direction:column;gap:1px;min-width:40px;padding:0;font-size:.82rem;line-height:1.2}
   #lib{max-height:none}
   #lib .pic{width:56px;aspect-ratio:1;border-radius:12px}
   #lib li{gap:8px}
@@ -625,6 +639,9 @@ details[open]>summary{margin-bottom:8px}
   dialog,dialog:not([open]){transform:none;transition-duration:.15s}
   @starting-style{dialog[open]{transform:none}}
   .bars i{animation:none;transform:scaleY(.7)}
+  #suggest,#votes,#reply,#names,#rejoin,#recapNow,#fairHint,#saveList,#closeResults,#clearHist,#queue:empty::before,#chat:empty::before,#play::before,.playing #play::before{animation:soft .15s ease}
+  .waiting{animation:none}
+  button:hover>.pic img,#results button:hover img{transform:none}
   .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em{animation:none!important}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
   #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
@@ -1117,7 +1134,7 @@ function push(i){
 }
 
 /* ---------- Koneksi ---------- */
-function status(t){ $("status").textContent = t; }
+function status(t){ setText($("status"), t); }
 const online = () => net.some(c => c.connected);
 const hostAlive = () => Date.now() - lastHost < 12000;
 // Kunci enkripsi dan nama kanal diturunkan dari kode room, jadi server perantara tidak bisa membaca isinya.
@@ -1485,7 +1502,8 @@ $("themes").append(...Object.entries(THEMES).map(([k, name]) => {
 function showTheme(){
   const k = Object.hasOwn(THEMES, S.theme) ? S.theme : "oranye", root = document.documentElement;
   if (root.dataset.theme === k) return;
-  root.dataset.theme = k;
+  const live = root.dataset.theme && !$("room").hidden && [document.body, document.querySelector(".deck")].map(e => getComputedStyle(e).backgroundColor);
+  root.dataset.theme = k; if (live) fadeTheme(live);
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
   for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.theme === k);
 }
@@ -1752,6 +1770,7 @@ function showSuggest(can, rest){
     txt.append(el("span", "t", x.title), el("span", "dim", liked.has(x.id) ? "Favorit" : "Pernah diputar")); b.append(thumb(x.id), txt);
     b.onclick = () => { if (queueSong(x)) render(); }; li.append(b); return li;
   }));
+  enterList($("picks").children);
   if (focus >= 0 && picks.length) $("picks").children[Math.min(focus, picks.length - 1)].firstChild.focus();
 }
 $("otherPicks").onclick = () => { for (const p of picks) passed.add(p.id); picks = []; render(); };
@@ -1773,18 +1792,55 @@ function rise(e, wait = 0, letters){
   units.forEach((u, i) => u.animate([{ opacity: 0, transform: "translateY(.65em) rotate(" + (letters ? 8 : 3) + "deg)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: wait + i * step, easing: EASE, fill: "backwards" }));
   e.whole = setTimeout(() => { if (e.querySelector(".word")) e.textContent = e.textContent; }, wait + step * units.length + 940);
 }
+// Isi daftar masuk satu per satu, dari bawah atau dari samping.
+function enterList(list, side = 0){
+  [...list].slice(0, 12).forEach((e, i) => e.animate([{ opacity: 0, transform: calm.matches ? "none" : side ? "translateX(" + side + "px)" : "translateY(16px)" }, {}], { duration: calm.matches ? 150 : 650, delay: calm.matches ? 0 : i * 70, easing: EASE, fill: "backwards" }));
+}
+// Isi panel yang tertutup dibekukan browser, jadi animasinya dimulai dari sini setiap kali dibuka.
+for (const d of document.querySelectorAll("details")) d.addEventListener("toggle", () => { if (d.open && d.offsetHeight) enterList([...d.children].slice(1)); });
+// Teks pendek yang berganti di tempat, misalnya status.
+function setText(e, t){
+  if (e.textContent === t) return;
+  const had = e.textContent; e.textContent = t;
+  if (had && t) e.animate([{ opacity: 0 }, {}], { duration: calm.matches ? 150 : 600, easing: "ease" });
+}
+// Ikon tombol menjawab sentuhan sesuai artinya.
+const NUDGE = {
+  sync: [{ transform: "none" }, { transform: "rotate(360deg)" }], otherPicks: [{ transform: "none" }, { transform: "rotate(360deg)" }], repeat: [{ transform: "none" }, { transform: "rotate(360deg)" }],
+  shuffle: [{ transform: "none" }, { transform: "scaleY(-1)", offset: .5 }, { transform: "none" }], next: [{ transform: "none" }, { transform: "translateX(7px)", offset: .4 }, { transform: "none" }],
+  beat: [{ transform: "none" }, { transform: "scale(1.55)", offset: .35 }, { transform: "scale(.88)", offset: .65 }, { transform: "none" }]
+};
+const nudge = (b, how) => { if (!calm.matches) b.animate(NUDGE[how], { duration: 750, easing: "ease-in-out", pseudoElement: "::before" }); };
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  if (b.id !== "beat" && Object.hasOwn(NUDGE, b.id)) nudge(b, b.id);
+  // Daftarnya sudah digambar ulang, jadi tombol yang sama dicari lagi.
+  else if (b.matches(".like,.star")) { const now = b.isConnected ? b : [...document.querySelectorAll("[data-f]")].find(x => x.dataset.f === b.dataset.f); if (now && now.getAttribute("aria-pressed") === "true") nudge(now, "beat"); }
+});
+// Warna room berganti pelan. Pemutar tidak ikut memudar.
+function fadeTheme(before){
+  const deck = document.querySelector(".deck");
+  [document.body, deck].forEach((e, i) => e.animate([{ backgroundColor: before[i] }, {}], { duration: calm.matches ? 150 : 1100, easing: "ease-in-out" }));
+  for (const e of document.querySelectorAll("#room header,.rings,.stand,#room section")) if (e.getClientRects().length) e.animate([{ opacity: .15 }, {}], { duration: calm.matches ? 150 : 1100, easing: "ease-in-out" });
+}
 // Menggeser baris antrean dari letak lamanya. Dibaca sekaligus sebelum digambar ulang, supaya tidak tersendat.
 let dropped = false;
 function rowsMove(){
   const box = $("queue"), was = new Map(), skip = dropped || !box.offsetHeight; dropped = false;
   if (!skip) for (const li of box.children) was.set(li.dataset.k, li.offsetTop);
+  const gone = skip ? [] : [...box.children].filter(li => !S.items.some(x => x.k === li.dataset.k)).slice(0, 6).map(li => ({ li, x: li.offsetLeft, y: li.offsetTop, w: li.offsetWidth }));
   return () => {
+    for (const { li, x, y, w } of gone) {
+      const g = el("ul", "songs ghost"); g.setAttribute("aria-hidden", "true"); g.inert = true; g.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px";
+      li.style.marginInline = 0; g.append(li); box.parentElement.append(g);
+      g.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: calm.matches ? "none" : "translateX(-36px)" }], { duration: calm.matches ? 150 : 380, easing: "ease-in-out", fill: "forwards" }); setTimeout(() => g.remove(), calm.matches ? 160 : 400);
+    }
     if (skip || !was.size) return;
     const rows = [...box.children].slice(0, 60), top = rows.map(li => li.offsetTop); let fresh = 0;
     rows.forEach((li, i) => {
       const old = was.get(li.dataset.k);
       if (old === undefined) { if (fresh < 8) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(14px)" }, {}], { duration: calm.matches ? 150 : 650, delay: calm.matches ? 0 : fresh++ * 80, easing: EASE, fill: "backwards" }); }
-      else if (old !== top[i] && !calm.matches) li.animate([{ transform: "translateY(" + (old - top[i]) + "px)" }, { transform: "none" }], { duration: 700, easing: EASE });
+      else if (old !== top[i] && !calm.matches) li.animate([{ transform: "translateY(" + (old - top[i]) + "px)" }, { transform: "none" }], { duration: 700, delay: gone.length ? 220 : 0, easing: EASE, fill: "backwards" });
     });
   };
 }
@@ -1911,7 +1967,7 @@ function render(){
     add("del", "Hapus", "Hapus", null, byVote && x.k === S.cur, () => removeSong(x));
     const head = el("div", "head"), more = el("button", "more", "⋯");
     more.setAttribute("aria-label", "Pilihan untuk " + x.title); more.dataset.f = x.k + "more"; li.dataset.k = x.k;
-    more.onclick = () => { opened = opened === x.k ? "" : x.k; showMenu(); };
+    more.onclick = () => { opened = opened === x.k ? "" : x.k; showMenu(); if (opened) enterList(acts.children); };
     // Untuk keyboard dan pembaca layar tetap ada tombol naik dan turun.
     const grip = el("span", "grip ic"), fixed = !can || S.fair || S.items.length < 2;
     grip.setAttribute("aria-hidden", "true"); grip.classList.toggle("off", fixed);
@@ -1936,18 +1992,20 @@ function renderPeople(){
   // Teks status diganti di tempat, supaya tombol di sebelahnya tidak ikut digambar ulang.
   list.forEach((p, i) => {
     const mine = isHost ? !i : p.id === sid, st = mine ? myStatus() : !isHost && !i && S.host && !hostAlive() ? "lost" : toStatus(p.st), e = $("people").children[i].querySelector(".st"), text = STATUS[st] || "";
-    if (e.textContent !== text) e.textContent = text;
+    setText(e, text);
     e.classList.toggle("bad", BAD.includes(st));
   });
 }
 function drawPeople(list){
+  const known = new Set([...$("people").children].map(li => li.dataset.id));
   $("people").replaceChildren(...list.map(p => {
     const li = el("li"), name = p.id ? p.name : p.name.replace(/ \(host\)$/, ""), who = el("span", "nm", name);
     if (!p.id) who.append(el("span", "tag", "Host"));
-    who.append(el("span", "st")); li.append(avatar(name), who);
+    who.append(el("span", "st")); li.append(avatar(name), who); li.dataset.id = p.id || name;
     if (isHost && p.id) { const b = el("button", "", "Jadikan host"); b.setAttribute("aria-label", "Jadikan " + p.name + " host"); b.onclick = () => handover(p.id); li.append(b); }
     return li;
   }));
+  if (known.size) enterList([...$("people").children].filter(li => !known.has(li.dataset.id)), -24);
 }
 /* Tab hanya tampil di layar kecil. */
 let unread = 0;
@@ -2055,7 +2113,7 @@ $("mention").onclick = () => {
   suggestNames();
 };
 function showChat(m){
-  if (small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); }
+  if (small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); nudge(chatTab, "beat"); }
   const li = el("li"), say = el("div", "say"), who = String(m.who), text = String(m.text), re = m.re && typeof m.re === "object" ? m.re : null, bits = parts(text);
   said.set(m.k, { k: m.k, who, text }); if (said.size > 200) said.delete(said.keys().next().value);
   say.append(el("b", "", who));
@@ -2421,16 +2479,20 @@ function renderLib(){
     const name = el("div", "name"); name.append(el("span", "", x.title)); li.append(thumb(x.id), name, acts); return li;
   }));
 }
-$("tabFav").onclick = () => { tab = "favorites"; renderLib(); };
-$("tabPlay").onclick = () => { tab = "playlists"; renderLib(); };
-$("tabHist").onclick = () => { tab = "history"; renderLib(); };
+function openLib(t){
+  const order = ["favorites", "playlists", "history"], way = order.indexOf(t) - order.indexOf(tab);
+  tab = t; renderLib(); if (way) { enterList($("lib").children, way > 0 ? 28 : -28); enterList([$("libHint")]); }
+}
+$("tabFav").onclick = () => openLib("favorites");
+$("tabPlay").onclick = () => openLib("playlists");
+$("tabHist").onclick = () => openLib("history");
 $("clearHist").onclick = () => { if (confirm("Hapus semua riwayat lagu di browser ini?")) keep("history", []); };
 addEventListener("storage", e => { if (e.key in LIMIT) { renderLib(); render(); } });
 renderLib();
 
 const HINT = $("hint").textContent, found = new Map();
 let searchNo = 0;
-function closeResults(){ searchNo++; $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = HINT; }
+function closeResults(){ searchNo++; $("hint").classList.remove("waiting"); $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = HINT; }
 $("closeResults").onclick = closeResults;
 const plain = s => new DOMParser().parseFromString(String(s), "text/html").body.textContent;
 async function api(path, params){
@@ -2480,7 +2542,7 @@ async function importList(list){
 }
 async function search(q){
   const no = ++searchNo, k = q.toLowerCase();
-  $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = "Mencari…";
+  $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = "Mencari…"; $("hint").classList.add("waiting");
   try {
     // Hasil disimpan sementara supaya pencarian yang sama tidak memakan kuota lagi.
     if (!found.has(k)) {
@@ -2489,11 +2551,12 @@ async function search(q){
     }
   } catch (e) {
     if (no !== searchNo) return;
+    $("hint").classList.remove("waiting");
     $("hint").textContent = (/quota|rateLimit/i.test(e.message) ? "Kuota pencarian hari ini habis." : "Pencarian gagal.") + " Kamu masih bisa menempel link YouTube di sini.";
     return;
   }
   if (no !== searchNo) return;
-  const list = found.get(k);
+  const list = found.get(k); $("hint").classList.remove("waiting");
   $("hint").textContent = list.length ? "Hasil dari YouTube. Pilih lagu untuk menambahkannya ke antrean." : "Tidak ada hasil. Coba kata kunci lain.";
   $("closeResults").hidden = !list.length;
   $("results").replaceChildren(...list.map(x => {
@@ -2505,6 +2568,7 @@ async function search(q){
     };
     li.append(b); return li;
   }));
+  enterList($("results").children);
 }
 $("add").onsubmit = e => {
   e.preventDefault();
