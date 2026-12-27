@@ -129,8 +129,10 @@ header .dim{display:block}
 .rings circle:first-child{fill:color-mix(in srgb,#fff 15%,var(--room));stroke:none}
 .playing .rings circle{animation:wave 3.6s ease-in-out infinite}
 .rings circle:nth-child(2){animation-delay:.3s!important}.rings circle:nth-child(3){animation-delay:.6s!important}.rings circle:nth-child(4){animation-delay:.9s!important}
-#title{font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
-#from{margin-block:0 8px;min-height:1.5em}
+#song{display:flow-root}
+#song .old{position:absolute;inset:0 0 auto;display:flow-root;pointer-events:none}
+:is(#title,.oldTitle){font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
+:is(#from,.oldFrom){margin-block:0 8px;min-height:1.5em}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .time{font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--dim);min-width:2.6em}
@@ -347,8 +349,8 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] aside section{margin-bottom:10px}
   [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  [data-tab=chat] #title{font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  [data-tab=chat] #from,[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
+  [data-tab=chat] :is(#title,.oldTitle){font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-tab=chat] :is(#from,.oldFrom),[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
   .video>#idle{min-height:330px;padding:16px}
   #idle button{padding-inline:17px}
   [data-tab=chat] .video>#idle{min-height:200px;gap:6px}
@@ -404,8 +406,8 @@ details[open]>summary{margin-bottom:8px}
         <div id="idle"><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
-      <div id="title">Belum ada lagu</div>
-      <p class="dim" id="from"></p>
+      <div id="song"><div id="title">Belum ada lagu</div>
+      <p class="dim" id="from"></p></div>
       <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
       <div class="row pos">
         <span class="time" id="t0">0:00</span>
@@ -1214,15 +1216,50 @@ function showMenu(){
     li.classList.toggle("open", on); li.querySelector(".more").setAttribute("aria-expanded", on);
   }
 }
+/* Pergantian lagu. Teks yang asli langsung berubah, yang memudar hanya salinan teks lama. Pemutar YouTube tidak boleh ditutupi, jadi tidak ikut dianimasikan. */
+const calm = matchMedia("(prefers-reduced-motion:reduce)"), EASE = "cubic-bezier(.2,.8,.2,1)";
+let onStage, grow;
+// Dipanggil sebelum teks diganti. Hasilnya dijalankan setelah teks baru terpasang.
+function leaveSong(had){
+  const box = $("song"), h = box.offsetHeight, move = y => calm.matches ? "none" : "translateY(" + y + "px)", old = el("div", "old");
+  for (const o of box.querySelectorAll(".old")) o.remove();
+  if (had) { old.setAttribute("aria-hidden", "true"); old.append(el("div", "oldTitle", $("title").textContent), el("p", "dim oldFrom", $("from").textContent)); }
+  return () => {
+    if (grow) grow.cancel();
+    const now = box.offsetHeight;
+    if (had) { box.append(old); old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: move(-18) }], { duration: 220, easing: "ease-in", fill: "forwards" }).onfinish = () => old.remove(); }
+    if (h && now !== h && !calm.matches) grow = box.animate([{ height: h + "px", overflow: "hidden" }, { height: now + "px", overflow: "hidden" }], { duration: 420, easing: EASE });
+    [$("title"), $("from")].forEach((e, i) => {
+      for (const a of e.getAnimations()) a.cancel();
+      e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 460, delay: (had ? 140 : 0) + i * 70, easing: EASE, fill: "backwards" });
+    });
+  };
+}
+// Latar lama baru memudar setelah gambar yang baru selesai dimuat.
+function showGlow(pic, soft){
+  const glow = $("glowPic"), waiting = glow.style.opacity === "0"; let old = document.querySelector("#glow .old");
+  if (!pic || !soft) { if (old) old.remove(); glow.style.opacity = ""; glow.onload = glow.onerror = null; if (pic) glow.src = pic; return; }
+  if (!waiting) { if (old) old.remove(); old = glow.cloneNode(); old.removeAttribute("id"); old.className = "old"; glow.after(old); }
+  glow.style.opacity = "0";
+  glow.onload = glow.onerror = () => {
+    glow.onload = glow.onerror = null; glow.style.opacity = "";
+    glow.animate([{ opacity: 0 }, {}], { duration: 900, easing: "ease" });
+    old.animate([{}, { opacity: 0 }], { duration: 900, easing: "ease", fill: "forwards" }).onfinish = () => old.remove();
+  };
+  glow.src = pic;
+}
 function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   showTheme();
+  const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
+  const enter = swap && leaveSong(last);
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
   $("idleText").textContent = can ? "Pilih lagu pertama, lalu dengarkan bersama di waktu yang sama." : "Tunggu sebentar, host akan memilih lagu pertama.";
   const glow = $("glowPic"), pic = item ? "https://i.ytimg.com/vi/" + item.id + "/default.jpg" : "";
-  glow.hidden = !item; if (item && glow.getAttribute("src") !== pic) glow.src = pic;
+  if (!item) showGlow(""); else if (glow.getAttribute("src") !== pic) showGlow(pic, swap && last && !glow.hidden);
+  glow.hidden = !item; if (enter) enter();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
   $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
@@ -1270,6 +1307,10 @@ function render(){
     const love = heart(x); love.dataset.f = x.k + "like";
     head.append(grip, b, love, more); li.append(head, acts); return li;
   }));
+  if (swap) for (const li of $("queue").children) {
+    const on = li.dataset.k === item.k;
+    if (on || li.dataset.k === last) { li.animate([{ backgroundColor: on ? "transparent" : "var(--panel)" }, {}], { duration: 500, easing: "ease" }); li.querySelector(".t").animate([{ color: on ? "var(--text)" : "var(--hot)" }, {}], { duration: 500, easing: "ease" }); }
+  }
   showMenu();
   // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
   if (focus) for (const b of $("queue").querySelectorAll("[data-f]")) if (b.dataset.f === focus) b.focus();
