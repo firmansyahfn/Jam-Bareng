@@ -10,6 +10,18 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Dengar Bareng</title>
+<meta name="description" content="Buat room, kirim link-nya, lalu dengarkan lagu yang sama dari tempat berbeda.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dengar Bareng">
+<meta property="og:title" content="Yuk, dengar bareng!">
+<meta property="og:description" content="Buka link ini untuk mendengarkan lagu yang sama, di waktu yang sama.">
+<meta property="og:url" content="https://firmansyahfn.github.io/Jam-Bareng/">
+<meta property="og:image" content="https://firmansyahfn.github.io/Jam-Bareng/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo Dengar Bareng: tombol putar dengan gelombang suara">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap">
@@ -228,6 +240,25 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   .songs .acts .ic::before{width:17px;height:17px}
   #chat{height:38vh;min-height:220px}
   #msg{bottom:92px}
+  /* Tab Chat: kontrol diringkas supaya obrolan mengisi sisa layar. Video tetap 200px, batas minimum dari YouTube. */
+  #room[data-tab=chat]{display:flex;flex-direction:column;--min:670px;height:max(100vh,var(--min));height:max(100dvh,var(--min));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #room[data-tab=chat]:has(#votes:not([hidden])){--min:730px}
+  #room[data-tab=chat]:has(#rejoin:not([hidden])){--min:730px}
+  #room[data-tab=chat]:has(#votes:not([hidden])):has(#rejoin:not([hidden])){--min:790px}
+  [data-tab=chat] .grid{flex:1;min-height:0;display:flex;flex-direction:column}
+  [data-tab=chat] .grid>div{flex:none}
+  [data-tab=chat] aside{flex:1;min-height:0;display:flex;flex-direction:column}
+  [data-tab=chat] aside section{margin-bottom:10px}
+  [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+  [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-tab=chat] #title{font-size:1rem;margin:10px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-tab=chat] #from,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
+  [data-tab=chat] .ctl{margin:8px 0 12px}
+  [data-tab=chat] #play{width:46px;height:46px}
+  [data-tab=chat] #play::before{width:22px;height:22px}
+  [data-tab=chat] #votes{margin:-4px 0 10px}
+  [data-tab=chat] #reacts{justify-content:space-between}
+  [data-tab=chat] #chat{flex:1;height:auto;min-height:110px;margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .art circle,.playing .eq i{animation:none}.eq i{transform:scaleY(.7)}
@@ -262,7 +293,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
     <svg class="logo" viewBox="-170 -170 340 340" aria-hidden="true"><circle r="90" fill="var(--hot)"/><path d="M-24-44v88l72-44z" fill="var(--ink)"/><path d="M111-100a150 150 0 0 1 0 200M-111-100a150 150 0 0 0 0 200" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/></svg>
     <div class="who"><b>Dengar Bareng</b><span class="dim" id="status" role="status">Menghubungkan…</span></div>
     <button id="showQr" class="ic" title="Kode QR">Kode QR</button>
-    <button id="share" class="main ic" title="Salin link undangan">Undang</button>
+    <button id="share" class="main ic" title="Bagikan link undangan">Undang</button>
   </header>
   <div class="grid">
     <div>
@@ -272,7 +303,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div id="title">Belum ada lagu</div>
       <p class="dim" id="from"></p>
-      <div class="row">
+      <div class="row pos">
         <span class="time" id="t0">0:00</span>
         <input class="grow" type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Posisi lagu">
         <span class="time" id="t1">0:00</span>
@@ -1082,6 +1113,10 @@ $("enter").onsubmit = e => {
   setInterval(() => bestRtt = Infinity, 60000);
 };
 $("share").onclick = async () => {
+  // Di HP, buka menu Bagikan. Kalau tidak tersedia atau gagal, link disalin.
+  if (phone() && navigator.share) {
+    try { await navigator.share({ title: "Dengar Bareng", text: "Yuk, dengar lagu bareng aku!", url: location.href }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
   try { await navigator.clipboard.writeText(location.href); toast("Link undangan disalin."); } catch { prompt("Salin link ini:", location.href); }
 };
 // QR dibuat di browser ini, jadi link room tidak dikirim ke layanan lain.
