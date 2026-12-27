@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap">
 <style>
-:root{--bg:#12232b;--panel:#1a313b;--line:#31505c;--text:#f3eee3;--dim:#a9bdc1;--hot:#ff8a5c;--deep:#0d1a20;--on:#12232b;--alt:#ff8a5c;--onalt:#12232b;--tint:#ff8a5c;--ring:#ff9c74;--ink:var(--on);color-scheme:dark;
+:root{--bg:#12232b;--panel:#1d3a40;--line:#35595d;--text:#ffdab9;--dim:#b4cfd0;--deep:#0c191f;--hot:#ff8c00;--on:#12232b;--alt:#00a3e0;--onalt:#0c191f;--tint:#ffa133;--ring:#ffa42e;--ink:var(--on);color-scheme:dark;
   --i-play:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z'/></svg>");
   --i-pause:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='5' y='4' width='5' height='16' rx='1.5'/><rect x='14' y='4' width='5' height='16' rx='1.5'/></svg>");
   --i-next:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 5v14a1 1 0 0 0 1.5.8L16 13v-2L5.500 4.200A1 1 0 0 0 4 5z'/><rect x='17' y='4' width='3.500' height='16' rx='1.500'/></svg>");
@@ -54,7 +54,7 @@
   --i-send:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z'/></svg>")}
 /* Warna tema. hot: warna panggung dan tombol utama, on: tulisan di atasnya. alt: warna kedua untuk pilihan aktif, onalt: tulisan di atasnya.
    tint: warna aksen untuk tulisan di atas latar dan panel. ring: gelombang di panggung. */
-[data-theme=oranye]{color-scheme:dark;--bg:#12232b;--panel:#1a313b;--line:#31505c;--text:#f3eee3;--dim:#a9bdc1;--deep:#0d1a20;--hot:#ff8a5c;--on:#12232b;--alt:#ff8a5c;--onalt:#12232b;--tint:#ff8a5c;--ring:#ff9c74}
+[data-theme=oranye]{color-scheme:dark;--bg:#12232b;--panel:#1d3a40;--line:#35595d;--text:#ffdab9;--dim:#b4cfd0;--deep:#0c191f;--hot:#ff8c00;--on:#12232b;--alt:#00a3e0;--onalt:#0c191f;--tint:#ffa133;--ring:#ffa42e}
 [data-theme=biru]{color-scheme:dark;--bg:#081f5c;--panel:#334eac;--line:#4966bd;--text:#fff9f0;--dim:#d0e3ff;--deep:#051544;--hot:#bad6eb;--on:#081f5c;--alt:#7096d1;--onalt:#051544;--tint:#bad6eb;--ring:#d0e3ff}
 [data-theme=hijau]{color-scheme:light;--soft:100%;--bg:#f8f1dc;--panel:#ebe1c4;--line:#d3c6a3;--text:#5a4636;--dim:#6f5a48;--deep:#fffbef;--hot:#668b4a;--on:#1c130c;--alt:#5a4636;--onalt:#f8f1dc;--tint:#44622d;--ring:#7a9d5f}
 [data-theme=ungu]{color-scheme:dark;--bg:#281e30;--panel:#40314a;--line:#654e64;--text:#f6d4cf;--dim:#d3b8c5;--deep:#1d1524;--hot:#d3b8c5;--on:#281e30;--alt:#d8928b;--onalt:#281e30;--tint:#e5a59e;--ring:#f6d4cf}
@@ -405,11 +405,11 @@ details[open]>summary{margin-bottom:8px}
 #bar{display:none}
 /* Di komputer, kolom kanan ikut diam saat antrean digulir dan chat mengisi sisa tingginya. */
 @media(min-width:801px){
-  /* Tempat scrollbar selalu disediakan di luar tepi kolom, jadi isinya tidak menyempit saat pengaturan dibuka. */
-  aside{scrollbar-gutter:stable;margin-right:calc(-1*var(--bar,0px));position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 96px);min-height:560px;overflow-y:auto;scrollbar-width:thin}
+  /* Tepi 6px memberi ruang untuk garis penanda tombol, supaya tidak terpotong. Tempat scrollbar selalu disediakan di luar tepi kolom, jadi isinya tidak menyempit saat pengaturan dibuka. */
+  aside{scrollbar-gutter:stable;padding:0 6px 4px;margin:0 calc(-6px - var(--bar,0px)) 0 -6px;position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 96px);min-height:560px;overflow-y:auto;scrollbar-width:thin}
   aside section{flex:none;margin-bottom:24px}
   aside section:last-child{flex:1;display:flex;flex-direction:column;min-height:330px;margin:0}
-  #people{max-height:228px;overflow-y:auto;scrollbar-width:thin}
+  #people{padding-inline:6px;margin-inline:-6px;max-height:228px;overflow-y:auto;scrollbar-width:thin}
   aside #chat{flex:1;height:auto;min-height:0}
 }
 @media(max-width:800px){
