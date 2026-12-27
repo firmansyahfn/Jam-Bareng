@@ -44,6 +44,7 @@
   --i-starred:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z'/></svg>");
   --i-del:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'/></svg>");
   --i-add:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round'><path d='M12 5v14M5 12h14'/></svg>");
+  --i-grip:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='9' cy='5' r='1.8'/><circle cx='15' cy='5' r='1.8'/><circle cx='9' cy='12' r='1.8'/><circle cx='15' cy='12' r='1.8'/><circle cx='9' cy='19' r='1.8'/><circle cx='15' cy='19' r='1.8'/></svg>");
   --i-list:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h9M4 18h7M16 12.500v7l5-3.500z'/></svg>");
   --i-chat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v11H11l-5 4v-4H4z'/></svg>");
   --i-people:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2.200.7 3.500 2.500 3.500 5.200'/></svg>");
@@ -126,6 +127,13 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--dim)}
 #play{gap:0;width:64px;height:64px;border-radius:50%;padding:0;font-size:0;flex:none}
 #play::before{width:28px;height:28px}
 .vol{flex:1;min-width:150px;max-width:260px;margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--dim)}
+.grip{flex:none;display:grid;place-content:center;width:30px;height:44px;margin-left:-4px;color:var(--dim);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--i:var(--i-grip)}
+.grip:hover{color:var(--text)}
+.grip.off{opacity:.3;cursor:default;touch-action:auto}
+.sorting #queue li{transition:transform .15s}
+.sorting #queue li.held{transition:none;position:relative;z-index:1;background:var(--line);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.sorting,.sorting *{cursor:grabbing!important}
+#msg button{flex:none;min-height:40px;margin:-6px -12px -6px 0;padding:6px 16px;background:var(--ink);color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #votes{margin:-16px 0 24px}
 ul{list-style:none;margin:0;padding:0}
@@ -199,7 +207,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #float div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
 #float span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
-#msg{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
+#msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin{width:100%;margin-top:12px}
 #qr{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
 #qr::backdrop{background:rgba(0,0,0,.7)}
@@ -261,6 +269,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   [data-tab=chat] #chat{flex:1;height:auto;min-height:110px;margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){
+  .sorting #queue li{transition:none}
   .art circle,.playing .eq i{animation:none}.eq i{transform:scaleY(.7)}
   #float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
@@ -419,7 +428,7 @@ const saved = store.get("host");
 let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye" };
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye", bin: [] };
 function restore(){ S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" }; }
 if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
@@ -430,7 +439,10 @@ let offset = 0, bestRtt = Infinity, localPaused = false, dragging = false, pausi
 
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 let msgTimer;
-function toast(t){ $("msg").textContent = t; $("msg").hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => $("msg").hidden = true, 4500); }
+function toast(t, label, run){
+  $("msg").textContent = t; $("msg").hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => $("msg").hidden = true, label ? 8000 : 4500);
+  if (label) { const b = el("button", "", label); b.type = "button"; b.onclick = () => { $("msg").hidden = true; run(); }; $("msg").append(b); }
+}
 function videoId(s){
   s = s.trim();
   try {
@@ -478,6 +490,11 @@ function arrange(){
   for (let i = 0; next.length < S.items.length - at; i++) for (const n of order) if (lists.get(n)[i]) next.push(lists.get(n)[i]);
   S.items.splice(at, next.length, ...next);
 }
+// Pindahkan lagu k ke depan lagu before, atau ke akhir kalau before kosong. Memakai kunci, bukan nomor urut, karena antrean bisa berubah di tengah jalan.
+function placed(list, k, before){
+  const x = list.find(x => x.k === k), rest = list.filter(y => y !== x), at = before ? rest.findIndex(y => y.k === before) : rest.length;
+  return x && at >= 0 ? [...rest.slice(0, at), x, ...rest.slice(at)] : list;
+}
 function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
@@ -523,7 +540,7 @@ function command(c, who, trusted, id = sid){
   } else if (c.t === "clear") {
     if (c.all) {
       if (!trusted) return;
-      S.items = []; S.cur = null; S.playing = S.done = S.running = false; S.pos = 0; S.votes = [];
+      S.items = []; S.cur = null; S.playing = S.done = S.running = false; S.pos = 0; S.votes = []; S.bin = [];
     } else {
       S.items.splice(0, played());
       if (S.done) S.cur = null;
@@ -531,8 +548,23 @@ function command(c, who, trusted, id = sid){
   } else if (c.t === "remove") {
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
+    // Lima lagu terakhir yang dihapus ikut disimpan di state, jadi tetap bisa dikembalikan setelah host berganti.
+    const cur = S.cur === c.k, pos = cur && ready && loaded === c.k ? player.getCurrentTime() || 0 : cur ? S.pos : 0;
+    S.bin = [...(S.bin || []), { x: S.items[i], i, prev: i ? S.items[i - 1].k : "", cur, pos, on: S.playing }].slice(-5);
     if (S.cur === c.k) { advance(); if (S.cur === c.k) S.cur = null; }
     S.items.splice(i, 1);
+  } else if (c.t === "restore") {
+    const b = (S.bin || []).find(b => b.x.k === c.k);
+    if (!b || S.items.length >= MAX) return;
+    S.bin = S.bin.filter(y => y !== b);
+    const near = S.items.findIndex(x => x.k === b.prev), again = b.cur && (trusted || !voting());
+    // Lagu yang tadi diputar dilanjutkan. Kalau tamu tidak berhak mengganti lagu, lagunya masuk sebagai lagu berikutnya.
+    const at = b.cur && !again ? S.items.findIndex(x => x.k === S.cur) + 1 : !b.prev ? 0 : near >= 0 ? near + 1 : Math.min(b.i, S.items.length);
+    S.items.splice(at, 0, b.x);
+    if (again) { start(b.x); S.pos = b.pos; S.playing = b.on; }
+  } else if (c.t === "place") {
+    if (S.fair) return;
+    S.items = placed(S.items, c.k, c.before);
   } else if (c.t === "move" || c.t === "after") {
     if (S.fair) return;
     const i = S.items.findIndex(x => x.k === c.k);
@@ -563,7 +595,7 @@ function command(c, who, trusted, id = sid){
     S.running = false; S.done = false;
     publish(false); return;
   }
-  if (["add", "addMany", "remove", "pick", "shuffle"].includes(c.t)) arrange();
+  if (["add", "addMany", "remove", "restore", "pick", "shuffle"].includes(c.t)) arrange();
   publish();
 }
 function fetchTitle(item){
@@ -956,6 +988,51 @@ function showTheme(){
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
   for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.theme === k);
 }
+// Hapus langsung jalan, lalu ada kesempatan membatalkannya.
+function removeSong(x){
+  act({ t: "remove", k: x.k });
+  if (isHost || (online() && hostAlive())) toast("Dihapus: " + (x.title.length > 60 ? x.title.slice(0, 60) + "…" : x.title), "Batal", () => act({ t: "restore", k: x.k }));
+}
+// Geser lagu lewat pegangan di kirinya. Selama digeser, daftar tidak digambar ulang.
+let drag = null;
+function grab(e, k){
+  if (drag || e.button) return;
+  e.preventDefault(); opened = ""; showMenu();
+  const rows = [...$("queue").children], from = rows.findIndex(r => r.dataset.k === k), li = rows[from];
+  const top = rows.map(r => r.getBoundingClientRect().top + scrollY), size = rows.map(r => r.offsetHeight), last = rows.length - 1;
+  const least = top[0] - top[from], most = top[last] + size[last] - top[from] - size[from], grabbed = e.clientY + scrollY, id = e.pointerId;
+  let y = e.clientY, to = from, frame = 0;
+  drag = k; li.classList.add("held"); document.body.classList.add("sorting");
+  const update = () => {
+    const raw = y + scrollY - grabbed, d = Math.max(least, Math.min(most, raw)), head = top[from] + d, foot = head + size[from];
+    // Lagu lain bergeser begitu tepi lagu yang dipegang melewati tengahnya. Tinggi tiap baris bisa berbeda.
+    to = rows.filter((r, i) => i !== from && top[i] + size[i] / 2 < (i < from ? head : foot)).length;
+    rows.forEach((r, i) => r.style.transform = i === from ? "translateY(" + d + "px)" : i > from && i <= to ? "translateY(" + -size[from] + "px)" : i < from && i >= to ? "translateY(" + size[from] + "px)" : "");
+    return raw - d;
+  };
+  // Di tepi layar, halaman ikut bergulir supaya antrean panjang tetap terjangkau.
+  const roll = () => {
+    const over = update(), low = innerHeight - (small.matches ? 120 : 60);
+    if (y < 70 && over >= 0) scrollBy(0, -Math.min(14, (70 - y) / 4)); else if (y > low && over <= 0) scrollBy(0, Math.min(14, (y - low) / 4));
+    frame = requestAnimationFrame(roll);
+  };
+  const move = e => { if (e.pointerId === id) { y = e.clientY; update(); } };
+  const end = ok => {
+    cancelAnimationFrame(frame);
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", stop); removeEventListener("keydown", esc); removeEventListener("blur", quit);
+    drag = null; drawn = ""; document.body.classList.remove("sorting");
+    if (ok && to !== from && (isHost || S.open)) {
+      const before = rows.filter(r => r !== li)[to], c = { t: "place", k, before: before ? before.dataset.k : "" };
+      // Tamu langsung melihat urutan barunya. Host tetap yang menentukan urutan akhirnya.
+      if (!isHost && !S.fair && online() && hostAlive()) S.items = placed(S.items, k, c.before);
+      act(c);
+    }
+    render();
+  };
+  const up = e => { if (e.pointerId === id) { y = e.clientY; update(); end(true); } }, stop = e => { if (e.pointerId === id) end(false); }, esc = e => { if (e.key === "Escape") end(false); }, quit = () => end(false);
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", stop); addEventListener("keydown", esc); addEventListener("blur", quit);
+  roll();
+}
 let drawn = "", opened = "";
 // Di layar kecil, tombol tiap lagu disembunyikan di balik ⋯ dan hanya satu yang terbuka.
 function showMenu(){
@@ -987,7 +1064,7 @@ function render(){
   const line = voting() && S.votes.length ? "Vote lewati: " + S.votes.length + " dari " + need() + " yang dibutuhkan (" + S.votes.map(v => v.name).join(", ") + ")" : "";
   $("votes").hidden = !line; if ($("votes").textContent !== line) $("votes").textContent = line;
   const key = JSON.stringify([S.items, S.cur, can, byVote, S.fair, songs("favorites").map(x => x.id)]);
-  if (key === drawn) return;
+  if (drag || key === drawn) return;
   drawn = key; fixTitles();
   const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
   $("queue").replaceChildren(...S.items.map((x, i) => {
@@ -997,19 +1074,23 @@ function render(){
     txt.append(el("span", "t", x.title), el("span", "dim", (x.k === S.cur ? "Lagu saat ini, dari " : "Dari ") + x.by)); b.append(p, txt);
     b.disabled = !can || byVote; b.onclick = () => act({ t: "pick", k: x.k });
     const acts = el("div", "acts");
-    const add = (icon, text, label, cmd, off) => {
+    const add = (icon, text, label, cmd, off, run) => {
       const r = el("button", "ic " + icon, text); r.title = text; r.disabled = !can || off; r.setAttribute("aria-label", label + " " + x.title);
-      r.dataset.f = x.k + text; r.onclick = () => act({ ...cmd, k: x.k }); acts.append(r);
+      r.dataset.f = x.k + text; r.onclick = run || (() => act({ ...cmd, k: x.k })); acts.append(r);
     };
     add("up", "Naikkan", "Naikkan", { t: "move", d: -1 }, S.fair || i === 0);
     add("down", "Turunkan", "Turunkan", { t: "move", d: 1 }, S.fair || i === S.items.length - 1);
     if (x.k !== S.cur) add("after", "Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, S.fair || i === at + 1);
     const fav = star(x); fav.dataset.f = x.k + "fav"; acts.append(fav);
-    add("del", "Hapus", "Hapus", { t: "remove" }, byVote && x.k === S.cur);
+    add("del", "Hapus", "Hapus", null, byVote && x.k === S.cur, () => removeSong(x));
     const head = el("div", "head"), more = el("button", "more", "⋯");
     more.setAttribute("aria-label", "Pilihan untuk " + x.title); more.dataset.f = x.k + "more"; li.dataset.k = x.k;
     more.onclick = () => { opened = opened === x.k ? "" : x.k; showMenu(); };
-    head.append(b, more); li.append(head, acts); return li;
+    // Untuk keyboard dan pembaca layar tetap ada tombol naik dan turun.
+    const grip = el("span", "grip ic"), fixed = !can || S.fair || S.items.length < 2;
+    grip.setAttribute("aria-hidden", "true"); grip.classList.toggle("off", fixed);
+    if (!fixed) { grip.title = "Geser untuk mengurutkan"; grip.onpointerdown = e => grab(e, x.k); }
+    head.append(grip, b, more); li.append(head, acts); return li;
   }));
   showMenu();
   // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
