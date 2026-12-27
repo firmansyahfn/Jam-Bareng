@@ -28,7 +28,7 @@ h2{font-size:1.05rem;margin:0 0 10px}
 .dim{color:var(--dim);font-size:.9rem}
 #lobby{max-width:430px;margin:14vh auto;padding:0 20px}
 #lobby label{display:block;margin:24px 0 6px}
-#lobby .main,#install{width:100%;margin-top:14px}
+#lobby form button,#install{width:100%;margin-top:14px}
 #room{max-width:1120px;margin:auto;padding:16px}
 header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 header b{font-size:1.15rem}
@@ -52,6 +52,8 @@ ul{list-style:none;margin:0;padding:0}
 button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #lib{max-height:420px;overflow-y:auto;margin-top:12px}
 .tabs{flex-wrap:wrap}
+.tools{gap:8px}
+.tools button{padding:8px 10px;font-size:.9rem}
 #queue .pick{width:100%;text-align:left;background:none;border:0;padding:6px 0}
 #queue .pick:disabled{opacity:1}
 #queue .pick span{display:block;overflow-wrap:anywhere}
@@ -83,6 +85,7 @@ section{margin-bottom:24px}
 #qr::backdrop{background:rgba(0,0,0,.65)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:8px}
 #qr button{width:100%}
+.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 #bar{display:none}
 @media(max-width:800px){
   .grid{grid-template-columns:minmax(0,1fr);gap:0}
@@ -104,6 +107,11 @@ section{margin-bottom:24px}
     <label for="name">Nama kamu</label>
     <input type="text" id="name" maxlength="24" autocomplete="nickname" required>
     <button class="main" id="go">Buat room</button>
+  </form>
+  <form id="join">
+    <label for="invite">Sudah punya undangan?</label>
+    <input type="text" id="invite" placeholder="Tempel link atau ketik kode room" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button>Gabung room</button>
   </form>
   <button id="install" type="button" hidden>Pasang di layar utama</button>
   <p class="dim" id="iosHint" hidden>Untuk memasang di layar utama: tekan Bagikan, lalu Tambah ke Layar Utama.</p>
@@ -141,10 +149,13 @@ section{margin-bottom:24px}
         <p class="dim" id="hint" role="status">Ketik judul lalu pilih lagunya. Link lagu atau playlist YouTube langsung masuk antrean.</p>
         <button id="closeResults" type="button" hidden>Tutup hasil pencarian</button>
         <ul id="results"></ul>
-        <div class="row tabs">
+        <div class="row tabs tools">
           <button id="repeat" type="button">Ulangi: mati</button>
           <button id="shuffle" type="button">Acak lagu berikutnya</button>
+          <button id="clearPlayed" type="button">Hapus yang sudah diputar</button>
+          <button id="clearAll" type="button" hidden>Kosongkan</button>
         </div>
+        <p class="dim" id="fairHint" hidden>Giliran adil aktif: lagu diputar bergantian per orang, jadi urutannya diatur otomatis.</p>
         <ul id="queue" class="songs"></ul>
       </section>
       <section data-tab="lib">
@@ -162,8 +173,10 @@ section{margin-bottom:24px}
       <section data-tab="people">
         <h2>Di room ini</h2>
         <ul id="people"></ul>
+        <p class="dim">Kode room: <b class="code"></b></p>
         <label class="check" id="lockRow" hidden><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
         <label class="check" id="voteRow" hidden><input type="checkbox" id="useVote" checked> Tamu melewati lagu lewat vote</label>
+        <label class="check" id="fairRow" hidden><input type="checkbox" id="useFair"> Giliran adil: lagu bergantian per orang</label>
       </section>
       <section data-tab="chat">
         <h2>Reaksi</h2>
@@ -186,6 +199,7 @@ section{margin-bottom:24px}
 <dialog id="qr" aria-labelledby="qrTitle">
   <h2 id="qrTitle">Scan untuk gabung</h2>
   <canvas id="qrCode" role="img" aria-label="Kode QR link undangan room"></canvas>
+  <p>Atau ketik kode: <b class="code"></b></p>
   <p class="dim">Siapa pun yang punya kode ini bisa masuk ke room.</p>
   <form method="dialog"><button class="main">Tutup</button></form>
 </dialog>
@@ -215,8 +229,9 @@ const saved = store.get("host");
 let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off" };
-if (resuming) S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" };
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false };
+function restore(){ S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" }; }
+if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
 const HOST_GONE = 15000, outbox = new Map(), shown = new Set();
 if (isHost) { S.term = 1; S.host = sid; }
@@ -261,6 +276,18 @@ function queued(id){
   const from = S.repeat !== "off" ? 0 : S.done ? S.items.length : Math.max(0, S.items.findIndex(x => x.k === S.cur));
   return S.items.slice(from).some(x => x.id === id);
 }
+// Jumlah lagu di atas lagu saat ini. Kalau antrean sudah habis, semuanya sudah diputar.
+const played = () => S.done ? S.items.length : Math.max(0, S.items.findIndex(x => x.k === S.cur));
+// Giliran adil: yang paling lama tidak kebagian giliran didahulukan. Urutan lagu milik tiap orang tetap.
+function arrange(){
+  if (!S.fair || S.done || !S.cur) return;
+  const at = played() + 1, last = new Map(), lists = new Map();
+  S.items.slice(0, at).forEach((x, i) => last.set(x.by, i));
+  for (const x of S.items.slice(at)) lists.set(x.by, [...(lists.get(x.by) || []), x]);
+  const turn = n => last.has(n) ? last.get(n) : -1, order = [...lists.keys()].sort((a, b) => turn(a) - turn(b)), next = [];
+  for (let i = 0; next.length < S.items.length - at; i++) for (const n of order) if (lists.get(n)[i]) next.push(lists.get(n)[i]);
+  S.items.splice(at, next.length, ...next);
+}
 function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
@@ -302,12 +329,21 @@ function command(c, who, trusted, id = sid){
     S.items.push(...fresh);
     if (!S.cur || S.done) start(fresh[0]);
     note(who + " menambahkan " + fresh.length + " lagu dari playlist");
+  } else if (c.t === "clear") {
+    if (c.all) {
+      if (!trusted) return;
+      S.items = []; S.cur = null; S.playing = S.done = S.running = false; S.pos = 0; S.votes = [];
+    } else {
+      S.items.splice(0, played());
+      if (S.done) S.cur = null;
+    }
   } else if (c.t === "remove") {
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
     if (S.cur === c.k) { advance(); if (S.cur === c.k) S.cur = null; }
     S.items.splice(i, 1);
   } else if (c.t === "move" || c.t === "after") {
+    if (S.fair) return;
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
     if (c.t === "move") {
@@ -336,6 +372,7 @@ function command(c, who, trusted, id = sid){
     S.running = false; S.done = false;
     publish(false); return;
   }
+  if (["add", "addMany", "remove", "pick", "shuffle"].includes(c.t)) arrange();
   publish();
 }
 function fetchTitle(item){
@@ -534,11 +571,11 @@ function elect(){
   const i = S.roster.findIndex(r => r.id === sid), rank = i < 0 ? S.roster.length : i;
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
 }
-function showRole(){ $("lockRow").hidden = $("voteRow").hidden = !isHost; }
+function showRole(){ $("lockRow").hidden = $("voteRow").hidden = $("fairRow").hidden = $("clearAll").hidden = !isHost; }
 function showStatus(){
   if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
   else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
-  else status(hostAlive() ? "Tersambung" : resuming ? "Mengecek room…" : S.term ? "Host terputus. Memilih host baru…" : "Menunggu host. Pastikan tab pembuat room terbuka.");
+  else status(hostAlive() ? "Tersambung" : resuming ? "Mengecek room…" : S.term ? "Host terputus. Memilih host baru…" : "Menunggu host. Pastikan kodenya benar dan tab pembuat room terbuka.");
 }
 async function connect(){
   await secrets();
@@ -659,6 +696,7 @@ function render(){
   const rep = S.repeat || "off", left = S.items.length - 1 - S.items.findIndex(x => x.k === S.cur);
   $("repeat").textContent = "Ulangi: " + { off: "mati", all: "semua", one: "satu lagu" }[rep];
   $("repeat").setAttribute("aria-pressed", rep !== "off"); $("repeat").disabled = !can; $("shuffle").disabled = !can || left < 2;
+  $("clearPlayed").disabled = !can || !played(); $("clearAll").disabled = !S.items.length; $("fairHint").hidden = !S.fair; $("useFair").checked = !!S.fair;
   $("open").checked = S.open; $("useVote").checked = S.vote;
   const byVote = !isHost && voting(), mine = S.votes.some(v => v.id === sid);
   $("next").textContent = !byVote ? "Lagu berikutnya" : mine ? "Batalkan vote" : "Vote lewati";
@@ -666,7 +704,7 @@ function render(){
   if (byVote) $("next").setAttribute("aria-pressed", mine); else $("next").removeAttribute("aria-pressed");
   const line = voting() && S.votes.length ? "Vote lewati: " + S.votes.length + " dari " + need() + " yang dibutuhkan (" + S.votes.map(v => v.name).join(", ") + ")" : "";
   $("votes").hidden = !line; if ($("votes").textContent !== line) $("votes").textContent = line;
-  const key = JSON.stringify([S.items, S.cur, can, byVote, songs("favorites").map(x => x.id)]);
+  const key = JSON.stringify([S.items, S.cur, can, byVote, S.fair, songs("favorites").map(x => x.id)]);
   if (key === drawn) return;
   drawn = key; fixTitles();
   const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
@@ -679,9 +717,9 @@ function render(){
       const r = el("button", "", text); r.disabled = !can || off; r.setAttribute("aria-label", label + " " + x.title);
       r.dataset.f = x.k + text; r.onclick = () => act({ ...cmd, k: x.k }); acts.append(r);
     };
-    add("↑", "Naikkan", { t: "move", d: -1 }, i === 0);
-    add("↓", "Turunkan", { t: "move", d: 1 }, i === S.items.length - 1);
-    if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, i === at + 1);
+    add("↑", "Naikkan", { t: "move", d: -1 }, S.fair || i === 0);
+    add("↓", "Turunkan", { t: "move", d: 1 }, S.fair || i === S.items.length - 1);
+    if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, S.fair || i === at + 1);
     const fav = star(x); fav.dataset.f = x.k + "fav"; acts.append(fav);
     add("Hapus", "Hapus", { t: "remove" }, byVote && x.k === S.cur);
     li.append(b, acts); return li;
@@ -741,6 +779,21 @@ if (!hosted) {
   $("intro").textContent = "Ini hanya pratinjau. Pasang file ini di GitHub Pages, lalu buka dari alamat situsnya untuk membuat room.";
   $("go").disabled = $("name").disabled = true;
 }
+// Dari link undangan, kode room sudah diketahui.
+$("join").hidden = !isHost || !hosted;
+function roomCode(s){
+  const m = /[#&?]room=([a-z0-9]{10})(?![a-z0-9])/i.exec(s), c = (m ? m[1] : s.replace(/[\s-]/g, "")).toLowerCase();
+  return /^[a-z0-9]{10}$/.test(c) ? c : "";
+}
+$("join").onsubmit = e => {
+  e.preventDefault();
+  const c = roomCode($("invite").value);
+  if (!c) { toast("Link atau kode room tidak dikenali. Kodenya 10 huruf dan angka."); $("invite").focus(); return; }
+  if (!$("name").value.trim()) { toast("Isi nama kamu dulu."); $("name").focus(); return; }
+  code = c; isHost = false; S.term = 0; S.host = "";
+  if (saved && saved.code === code) { resuming = true; restore(); }
+  $("enter").requestSubmit();
+};
 let installer = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; $("install").hidden = false; });
 addEventListener("appinstalled", () => { installer = null; $("install").hidden = true; });
@@ -753,6 +806,7 @@ $("enter").onsubmit = e => {
   try { localStorage.setItem("name", me); } catch {}
   if (typeof mqtt === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
   try { history.replaceState(null, "", "#room=" + code); } catch { location.hash = "room=" + code; }
+  for (const b of document.querySelectorAll(".code")) b.textContent = code.slice(0, 5) + "-" + code.slice(5);
   $("lobby").hidden = true; $("room").hidden = false; showRole();
   render(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
@@ -781,6 +835,8 @@ $("showQr").onclick = async () => {
   if (!$("qr").open) $("qr").showModal();
 };
 $("repeat").onclick = () => act({ t: "repeat", v: { off: "all", all: "one", one: "off" }[S.repeat || "off"] });
+$("clearPlayed").onclick = () => act({ t: "clear" });
+$("clearAll").onclick = () => { if (confirm("Hapus semua " + S.items.length + " lagu dari antrean? Lagu yang sedang diputar juga berhenti.")) act({ t: "clear", all: true }); };
 $("shuffle").onclick = () => act({ t: "shuffle" });
 $("play").onclick = () => act({ t: S.playing ? "pause" : "play" });
 $("next").onclick = () => act(!isHost && voting() ? { t: "vote", k: S.cur, on: !S.votes.some(v => v.id === sid) } : { t: "next" });
@@ -801,6 +857,7 @@ $("seek").oninput = () => { dragging = true; $("t0").textContent = fmt(+$("seek"
 $("seek").onchange = () => { dragging = false; act({ t: "seek", pos: +$("seek").value }); };
 $("open").onchange = () => { S.open = $("open").checked; publish(); };
 $("useVote").onchange = () => { S.vote = $("useVote").checked; S.votes = []; publish(); };
+$("useFair").onchange = () => { S.fair = $("useFair").checked; arrange(); publish(); };
 /* ---------- Favorit dan riwayat: hanya tersimpan di perangkat ini ---------- */
 const LIMIT = { favorites: 300, history: 100 };
 let tab = "favorites";
