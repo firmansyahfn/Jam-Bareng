@@ -606,8 +606,14 @@ function command(c, who, trusted, id = sid){
     for (const x of fresh) if (x.title === "Video " + x.id) fetchTitle(x);
     note(who + " menambahkan " + fresh.length + " lagu dari playlist");
   } else if (c.t === "clear") {
+    if (c.all && !trusted) return;
+    const n = c.all ? S.items.length : played();
+    if (!n) return;
+    // Disimpan sementara di state, jadi tetap bisa dibatalkan setelah host berganti.
+    S.wiped = { u: String(c.u || "").slice(0, 8), all: !!c.all, items: S.items.slice(0, n), split: played(), cur: S.cur, done: S.done, on: S.playing, at: Date.now(),
+      pos: ready && loaded === S.cur && S.cur ? player.getCurrentTime() || 0 : S.pos };
+    lastFull = 0;
     if (c.all) {
-      if (!trusted) return;
       S.items = []; S.cur = null; S.playing = S.done = S.running = false; S.pos = 0; S.votes = []; S.bin = [];
     } else {
       S.items.splice(0, played());
@@ -630,6 +636,15 @@ function command(c, who, trusted, id = sid){
     const at = b.cur && !again ? S.items.findIndex(x => x.k === S.cur) + 1 : !b.prev ? 0 : near >= 0 ? near + 1 : Math.min(b.i, S.items.length);
     S.items.splice(at, 0, b.x);
     if (again) { start(b.x); S.pos = b.pos; S.playing = b.on; }
+  } else if (c.t === "unclear") {
+    const w = S.wiped;
+    if (!w || !c.u || w.u !== c.u || (w.all && !trusted)) return;
+    // Yang sudah diputar kembali ke atas. Sisanya masuk setelah lagu yang sempat ditambahkan sesudah penghapusan.
+    const back = l => l.filter(x => !S.items.some(y => y.k === x.k));
+    S.items = [...back(w.items.slice(0, w.split)), ...S.items, ...back(w.items.slice(w.split))]; S.wiped = null; lastFull = 0;
+    const x = S.items.find(x => x.k === w.cur);
+    if (x && w.all && !w.done && (!S.cur || S.done)) { start(x); S.pos = w.pos; S.playing = w.on; }
+    else if (x && w.done && !S.cur) { S.cur = x.k; S.pos = w.pos; S.done = true; S.playing = S.running = false; }
   } else if (c.t === "place") {
     if (S.fair) return;
     S.items = placed(S.items, c.k, c.before);
@@ -663,7 +678,7 @@ function command(c, who, trusted, id = sid){
     S.running = false; S.done = false;
     publish(false); return;
   }
-  if (["add", "addMany", "remove", "restore", "pick", "shuffle"].includes(c.t)) arrange();
+  if (["add", "addMany", "remove", "restore", "unclear", "pick", "shuffle"].includes(c.t)) arrange();
   publish();
 }
 function fetchTitle(item){
@@ -690,13 +705,14 @@ function publish(measure = true){
     S.running = S.playing && player.getPlayerState() === 1;
   }
   S.at = Date.now();
+  if (S.wiped && Math.abs(S.at - S.wiped.at) > 120000) S.wiped = null;
   S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
   S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g) })); S.hostName = me; S.hostSt = myStatus();
   const list = JSON.stringify(S.items);
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
   store.set("host", { code, S });
   if (Date.now() - lastFull > 10000) { lastFull = Date.now(); send({ t: "state", S }); }
-  else send({ t: "state", S: { ...S, items: undefined, recap: undefined } });
+  else send({ t: "state", S: { ...S, items: undefined, recap: undefined, wiped: undefined } });
   render(); follow();
 }
 function act(c){
@@ -797,7 +813,7 @@ function fromHost(from, m){
         if (!isHost && Date.now() - lastNeed > 1000) { lastNeed = Date.now(); transmit({ t: "need" }); }
         return;
       }
-      m.S.items = S.items; m.S.recap = S.recap;
+      m.S.items = S.items; m.S.recap = S.recap; m.S.wiped = S.wiped;
     }
     if (newer || (from === S.host && m.S.term === S.term && m.S.at >= S.at)) accept(from, m.S);
     if (from === S.host) lastHost = Date.now();
@@ -1063,6 +1079,12 @@ function showTheme(){
 function removeSong(x){
   act({ t: "remove", k: x.k });
   if (isHost || (online() && hostAlive())) toast("Dihapus: " + (x.title.length > 60 ? x.title.slice(0, 60) + "…" : x.title), "Batal", () => act({ t: "restore", k: x.k }));
+}
+function clearSongs(all){
+  const n = all ? S.items.length : played(), u = rid(8);
+  if (!n) return;
+  act({ t: "clear", all, u });
+  if (isHost || (online() && hostAlive())) toast(n + " lagu dihapus dari antrean", "Batal", () => act({ t: "unclear", u }));
 }
 // Geser lagu lewat pegangan di kirinya. Selama digeser, daftar tidak digambar ulang.
 let drag = null;
@@ -1351,8 +1373,8 @@ $("saveRecap").onclick = async () => {
   download(recapFile);
 };
 $("repeat").onclick = () => act({ t: "repeat", v: { off: "all", all: "one", one: "off" }[S.repeat || "off"] });
-$("clearPlayed").onclick = () => act({ t: "clear" });
-$("clearAll").onclick = () => { if (confirm("Hapus semua " + S.items.length + " lagu dari antrean? Lagu yang sedang diputar juga berhenti.")) act({ t: "clear", all: true }); };
+$("clearPlayed").onclick = () => clearSongs(false);
+$("clearAll").onclick = () => { if (confirm("Hapus semua " + S.items.length + " lagu dari antrean? Lagu yang sedang diputar juga berhenti.")) clearSongs(true); };
 $("shuffle").onclick = () => act({ t: "shuffle" });
 $("play").onclick = () => act({ t: S.playing ? "pause" : "play" });
 $("next").onclick = () => act(!isHost && voting() ? { t: "vote", k: S.cur, on: !S.votes.some(v => v.id === sid) } : { t: "next" });
