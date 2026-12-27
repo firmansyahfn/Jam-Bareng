@@ -135,9 +135,23 @@ header .dim{display:block}
 #pet{flex:none;width:112px;padding:0;margin:12px 0 -4px;background:none;border:0;border-radius:24px}
 #pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
 #pet.none{width:auto;margin:0 0 10px;padding:6px 14px;background:var(--panel);font-size:.9rem}
-.empty .stand,[data-tab=chat] #pet{display:none}
-.pet .shut,.pet .zz,.pet .nt{opacity:0}
-.asleep .shut{opacity:1}.asleep .awake{opacity:0}
+.empty .stand,#room[data-tab=chat] :is(#pet,.peer,.rest){display:none}
+/* Kalau ada pet orang lain, semuanya berjajar di bawah judul. --n: jumlah yang tampil. */
+#crew{display:contents}
+.stand.many{flex-wrap:wrap;gap:0 6px}
+.many #song{flex:1 0 100%}
+.many :is(#pet,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:14px 0 2px}
+#pet,.peer{position:relative}
+.peer svg{display:block;width:100%;overflow:visible}
+.peer .nt{display:none}
+.many .rest{align-self:center;text-align:center;font-weight:700}
+.many #pet.none{padding:4px;font-size:.8rem;line-height:1.2;align-self:center}
+.pn{display:none}
+.many .pn{display:block;width:100%;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:.8rem;font-weight:600;line-height:1.3}
+.many #pet:not(.none){display:block}
+.many .me .pn{font-weight:800}
+.pet :is(.lids,.calm,.luv,.tear,.zz,.nt){opacity:0}
+.asleep :is(.lids,.calm){opacity:1}.asleep :is(.open,.sing){opacity:0}
 .pet g{transform-origin:60px 126px}.pet .mi{transform-origin:0 0}
 .pet .hd{transform-origin:60px 82px}.pet .aL{transform-origin:39px 92px}.pet .aR{transform-origin:81px 92px}.pet .tl{transform-origin:82px 116px}.pet .eL{transform-origin:42px 30px}.pet .eR{transform-origin:78px 30px}
 .pet{--b:.5s}
@@ -147,14 +161,58 @@ header .dim{display:block}
 .dance .aR{animation:p-armR calc(var(--b)*2) ease-in-out infinite alternate}
 .dance .tl{animation:p-wag var(--b) ease-in-out infinite alternate}
 .dance .eL{animation:p-earL var(--b) ease-in-out infinite alternate}.dance .eR{animation:p-earR var(--b) ease-in-out infinite alternate}
-.dance .awake .ey{transform-origin:60px 52px;animation:p-blink 3.7s linear infinite}
-.dance[data-move="1"] .bd{animation:p-hop var(--b) cubic-bezier(.3,0,.4,1) infinite alternate}
+.dance .open .ey{transform-origin:60px 52px;animation:p-blink 3.7s linear infinite}
+.dance[data-move="1"] :is(.bd,.ft){animation:p-hop var(--b) cubic-bezier(.3,0,.4,1) infinite alternate}
 .dance[data-move="1"] .aL{animation:p-upL var(--b) ease-in-out infinite alternate}.dance[data-move="1"] .aR{animation:p-upR var(--b) ease-in-out infinite alternate}
 .dance[data-move="2"] .bd{animation:p-slide calc(var(--b)*2) ease-in-out infinite alternate}
 .dance[data-move="2"] .hd{animation:p-tilt calc(var(--b)*2) ease-in-out infinite alternate}
 .dance .nt{animation:p-note calc(var(--b)*5) ease-out infinite}.dance .nt+.nt{animation-delay:calc(var(--b)*2.5)}
 .asleep .bd{animation:p-breathe 2.6s ease-in-out infinite alternate}.asleep .hd{transform:rotate(5deg) translateY(3px)}
 .asleep .zz{animation:p-note 3.6s ease-out infinite}.asleep .zz+.zz{animation-delay:1.8s}
+/* Reaksi: tiap emoji punya gerakan dan wajah sendiri, menggantikan joget selama 2,4 detik. */
+.pet[data-react] :is(.open,.sing){opacity:1}.pet[data-react] :is(.lids,.calm){opacity:0}.pet[data-react] :is(.zz,.nt){visibility:hidden}.pet[data-react]:not([data-react=party]) .ft{animation:none}
+.pet:is([data-react=love],[data-react=laugh],[data-react=cry]) .open{opacity:0}
+.pet[data-react=love] .luv,.pet:is([data-react=laugh],[data-react=cry]) .lids{opacity:1}
+.pet[data-react][data-react=love] .bd{animation:p-beat .4s ease-in-out infinite alternate}
+.pet[data-react][data-react=love] .hd{animation:p-tilt .8s ease-in-out infinite alternate}
+.pet[data-react][data-react=love] .aL{animation:p-hugL .4s ease-in-out infinite alternate}.pet[data-react][data-react=love] .aR{animation:p-hugR .4s ease-in-out infinite alternate}
+.pet[data-react][data-react=fire] .bd{animation:p-stomp .2s ease-in-out infinite alternate}
+.pet[data-react][data-react=fire] .hd{animation:p-bang .2s ease-in infinite alternate}
+.pet[data-react][data-react=fire] .aL{animation:p-upL .2s ease-in-out infinite alternate}.pet[data-react][data-react=fire] .aR{animation:p-upR .2s ease-in-out infinite alternate}
+.pet[data-react][data-react=laugh] .bd{animation:p-laugh .13s linear infinite alternate}
+.pet[data-react][data-react=laugh] .hd{animation:p-back .26s ease-in-out infinite alternate}
+.pet[data-react][data-react=laugh] .aL{animation:p-hugL .13s linear infinite alternate}.pet[data-react][data-react=laugh] .aR{animation:p-hugR .13s linear infinite alternate}
+.pet[data-react][data-react=clap] .bd{animation:p-stomp .3s ease-in-out infinite alternate}
+.pet[data-react][data-react=clap] .hd{animation:p-nod .3s ease-in-out infinite alternate}
+.pet[data-react][data-react=clap] .aL{animation:p-clapL .15s ease-in infinite alternate}.pet[data-react][data-react=clap] .aR{animation:p-clapR .15s ease-in infinite alternate}
+.pet[data-react][data-react=cry] .bd{animation:p-sob .3s ease-in-out infinite alternate}
+.pet[data-react][data-react=cry] .hd{animation:p-sad .6s ease-in-out infinite alternate}
+.pet[data-react][data-react=cry] .aL{animation:p-wipeL .3s ease-in-out infinite alternate}.pet[data-react][data-react=cry] .aR{animation:p-wipeR .3s ease-in-out infinite alternate}
+.pet[data-react][data-react=cry] .tear{animation:p-tear .8s ease-in infinite}.pet[data-react][data-react=cry] .tear+.tear{animation-delay:.4s}
+.pet[data-react][data-react=party] :is(.bd,.ft){animation:p-party .8s ease-in-out infinite}
+.pet[data-react][data-react=party] .hd{animation:p-nod .4s ease-in-out infinite alternate}
+.pet[data-react][data-react=party] .aL{animation:p-upL .2s ease-in-out infinite alternate}.pet[data-react][data-react=party] .aR{animation:p-upR .2s ease-in-out infinite alternate}
+.em{position:absolute;right:-2%;top:0;font-size:1.5rem;line-height:1;animation:p-pop .4s ease-in-out infinite alternate}
+.many .em{font-size:1.25rem}
+#float svg{display:block;width:76px;margin:0 auto 4px;overflow:visible}
+#float .pet .em{position:static;animation:none;font-size:1.6rem;background:none;padding:0}
+@keyframes p-beat{from{transform:none}to{transform:scale(1.07)}}
+@keyframes p-hugL{from{transform:rotate(-62deg)}to{transform:rotate(-78deg)}}
+@keyframes p-hugR{from{transform:rotate(62deg)}to{transform:rotate(78deg)}}
+@keyframes p-stomp{from{transform:none}to{transform:scale(1.05,.93)}}
+@keyframes p-bang{from{transform:rotate(-7deg) translateY(-3px)}to{transform:rotate(9deg) translateY(9px)}}
+@keyframes p-laugh{from{transform:translateX(-2px)}to{transform:translateX(2px) scale(1.02,.96)}}
+@keyframes p-back{from{transform:rotate(-13deg)}to{transform:rotate(-8deg) translateY(3px)}}
+@keyframes p-clapL{from{transform:rotate(-55deg)}to{transform:rotate(-108deg)}}
+@keyframes p-clapR{from{transform:rotate(55deg)}to{transform:rotate(108deg)}}
+@keyframes p-sob{from{transform:none}to{transform:scale(1.03,.94)}}
+@keyframes p-sad{from{transform:rotate(-5deg) translateY(4px)}to{transform:rotate(5deg) translateY(6px)}}
+@keyframes p-wipeL{from{transform:rotate(168deg)}to{transform:rotate(152deg)}}
+@keyframes p-wipeR{from{transform:rotate(-168deg)}to{transform:rotate(-152deg)}}
+@keyframes p-tear{0%{opacity:0;transform:none}20%,70%{opacity:1}100%{opacity:0;transform:translateY(24px)}}
+@keyframes p-party{0%,100%{transform:scale(1.08,.88)}25%{transform:translateY(var(--jump,-10px)) scale(1)}50%{transform:translateY(var(--jump,-10px)) scale(-1,1)}75%{transform:none}}
+@keyframes p-pop{from{transform:rotate(-12deg) scale(.9)}to{transform:rotate(12deg) scale(1.15)}}
+.many .pet{--jump:-22px}
 @keyframes p-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes p-nod{from{transform:translateY(-1px)}to{transform:translateY(4px)}}
 @keyframes p-tilt{from{transform:rotate(9deg)}to{transform:rotate(-9deg)}}
@@ -317,8 +375,8 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #chat b{display:block;color:var(--hot);font-size:.85rem;font-weight:700}
 #chat .note{display:block;color:var(--dim);font-size:.85rem;text-align:center}
 #float{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
-#float div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
-#float span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
+#float>div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
+#float>div>span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin,#recapNow{width:calc(100% - 24px)}
@@ -371,6 +429,7 @@ details[open]>summary{margin-bottom:8px}
   .ctl{margin-bottom:10px}
   .stand{gap:8px}
   #pet{width:88px}
+  .many :is(#pet,.peer,.rest){--w:74px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
@@ -430,8 +489,8 @@ details[open]>summary{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
-  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz{animation:none!important}.dance .aR{transform:rotate(-105deg)}.eq i{transform:scaleY(.7)}
-  #float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
+  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em{animation:none!important}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.eq i{transform:scaleY(.7)}
+  #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
 </head>
@@ -476,6 +535,7 @@ details[open]>summary{margin-bottom:8px}
         <div id="song"><div id="title">Belum ada lagu</div>
         <p class="dim" id="from"></p></div>
         <button id="pet" type="button" aria-haspopup="dialog"></button>
+        <div id="crew" aria-hidden="true"></div>
       </div>
       <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
       <div class="row pos">
@@ -584,7 +644,7 @@ details[open]>summary{margin-bottom:8px}
 <dialog id="petBox" aria-labelledby="petTitle">
   <h2 id="petTitle">Pilih teman joget</h2>
   <div id="pets" role="group" aria-labelledby="petTitle"></div>
-  <p class="dim">Hanya kamu yang melihat pilihan ini.</p>
+  <p class="dim">Semua orang di room melihat pet pilihanmu.</p>
   <form method="dialog"><button class="main">Selesai</button></form>
 </dialog>
 <div id="float" aria-hidden="true"></div>
@@ -722,7 +782,7 @@ function command(c, who, trusted, id = sid){
     return;
   }
   if (c.t === "react") {
-    if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e }; showReact(m); send(m); const e = S.playing && recapSong(); if (e) e.reacts++; }
+    if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e, id }; showReact(m); send(m); const e = S.playing && recapSong(); if (e) e.reacts++; }
     return;
   }
   if (c.t === "vote") {
@@ -868,7 +928,7 @@ function publish(measure = true){
   S.at = Date.now();
   if (S.wiped && Math.abs(S.at - S.wiped.at) > 120000) S.wiped = null;
   S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
-  S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g) })); S.hostName = me; S.hostSt = myStatus();
+  S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g), pet: g.pet })); S.hostName = me; S.hostPet = pet; S.hostSt = myStatus();
   const list = JSON.stringify(S.items);
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
   store.set("host", { code, S });
@@ -947,10 +1007,10 @@ function fromGuest(id, name, m){
   let g = guests.get(id);
   if (!g) {
     if (guests.size >= 20) return;
-    guests.set(id, g = { name, st: toStatus(m.st) }); g.last = Date.now(); lastFull = 0; publish(); note(name + " bergabung");
+    guests.set(id, g = { name, st: toStatus(m.st), pet: toPet(m.pet) }); g.last = Date.now(); lastFull = 0; publish(); note(name + " bergabung");
   }
   g.last = Date.now();
-  if (m.t === "ping") { g.st = toStatus(m.st); g.bg = !!m.bg; }
+  if (m.t === "ping") { g.st = toStatus(m.st); g.bg = !!m.bg; if (toPet(m.pet) !== g.pet) { g.pet = toPet(m.pet); publish(); } }
   if (m.t === "need") { lastFull = 0; publish(); }
   else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
@@ -1049,8 +1109,8 @@ function promote(handed = false){
   S.pos = target(); offset = 0; resuming = false; isHost = true;
   localPaused = false; $("rejoin").hidden = true;
   S.term++; S.host = sid; guests.clear(); lastFull = 0;
-  if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now, st: toStatus(r.st) });
-  if (handed) guests.set(oldId, { name: old, last: now });
+  if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now, st: toStatus(r.st), pet: toPet(r.pet) });
+  if (handed) guests.set(oldId, { name: old, last: now, pet: toPet(S.hostPet) });
   for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
   showRole();
   for (const m of S.log) shown.add(m.k);
@@ -1094,7 +1154,7 @@ async function connect(){
     return c;
   });
 }
-function ping(){ if (online()) transmit({ t: "ping", a: Date.now(), st: myStatus(), bg: document.hidden }); }
+function ping(){ if (online()) transmit({ t: "ping", a: Date.now(), st: myStatus(), bg: document.hidden, pet }); }
 function beat(){
   if (isHost) {
     // Batas longgar karena browser memperlambat tab di latar belakang.
@@ -1311,6 +1371,7 @@ const PETS = {
 function petSvg(id){
   const p = PETS[id], limb = p.limb || p.fur, ex = p.eyeX || 45, ey = p.eyeY || 53, c = p.eye || INK, shine = p.eye ? INK : "#fff";
   const eye = '<circle cx="' + ex + '" cy="' + ey + '" r="5.500" fill="' + c + '" stroke="none"/><circle cx="' + (ex + (p.eye ? 0 : 1.8)) + '" cy="' + (ey - (p.eye ? 0 : 2)) + '" r="' + (p.eye ? 4 : 2) + '" fill="' + shine + '" stroke="none"/>' + (p.eye ? '<circle cx="' + (ex + 1.5) + '" cy="' + (ey - 1.5) + '" r="1.500" fill="#fff" stroke="none"/>' : "");
+  const heart = '<path d="M' + ex + " " + (ey + 7) + 'c-13-8-7-17 0-11 7-6 13 3 0 11z" fill="#ff4d6d" stroke-width="2"/>', tear = x => '<path class="tear" d="M' + x + " " + (ey + 7) + 'q5 7 0 9-5-2 0-9z" fill="#6cc7ff" stroke-width="2"/>';
   const shut = '<path d="M' + (ex - 6) + " " + ey + 'q6 5 12 0" fill="none" stroke="' + c + '" stroke-width="3"/>';
   const muzzle = p.beak ? '<path d="M50 60q10-7 20 0-3 9-10 9t-10-9z" fill="#f6a03c" stroke-width="3"/>' : p.wide ? "" : '<ellipse cx="60" cy="' + (p.big ? 58 : 60) + '" rx="' + (p.big ? 6.500 : 4) + '" ry="' + (p.big ? 4.500 : 3) + '" fill="' + p.nose + '" stroke="none"/>';
   const sing = p.beak ? '<path d="M54 69q6 9 12 0z" fill="#b33c4a" stroke-width="3"/>' : p.wide ? '<path d="M42 58q18 6 36 0-3 17-18 17T42 58z" fill="#b33c4a" stroke-width="3"/><path d="M51 71q9-6 18 0-9 6-18 0z" fill="#f58a95" stroke="none"/>' : '<path d="M52 65q8 3 16 0-1 11-8 11t-8-11z" fill="#b33c4a" stroke-width="3"/>' + (p.teeth ? '<path d="M56 66h8v4h-8z" fill="#fff" stroke="none"/>' : "") + (p.tongue ? '<path d="M56 71h8v6q-4 5-8 0z" fill="#f58a95" stroke-width="2"/>' : "");
@@ -1318,32 +1379,69 @@ function petSvg(id){
   const note = (x, y) => '<path class="nt" d="M' + x + " " + y + 'v-13l9-2.500v13" fill="none" stroke-width="3"/>', zz = (x, y, s) => '<path class="zz" d="M' + x + " " + y + "h" + s + "l-" + s + " " + s + "h" + s + '" fill="none" stroke-width="3"/>';
   const ear = p.ears ? '<g class="eL">' + p.ears[0] + '</g><g class="eR">' + mirror(p.ears[1]) + "</g>" : "";
   return '<svg viewBox="-2 -14 124 146" aria-hidden="true" stroke="' + INK + '" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">' +
-    both('<ellipse cx="46" cy="123" rx="13" ry="6.500" fill="' + (p.foot || limb) + '"/>') +
+    '<g class="ft">' + both('<ellipse cx="46" cy="123" rx="13" ry="6.500" fill="' + (p.foot || limb) + '"/>') + "</g>" +
     '<g class="bd">' + (p.back ? '<g class="tl">' + p.back + "</g>" : "") +
     '<path d="M39 82C31 96 30 122 43 124h34c13-2 12-28 4-42z" fill="' + p.fur + '"/><ellipse cx="60" cy="105" rx="16" ry="16" fill="' + p.belly + '" stroke="none"/>' +
     '<g class="aL">' + line("M38 92 28 108", limb, 9) + '</g><g class="aR">' + line("M82 92 92 108", limb, 9) + "</g>" +
     '<g class="hd">' + ear + (p.bumps ? both('<circle cx="38" cy="25" r="14" fill="' + p.fur + '"/>') : "") + '<rect x="21" y="20" width="78" height="62" rx="31" fill="' + p.fur + '"/>' + (p.bumps ? both('<circle cx="38" cy="25" r="10.500" fill="#fff" stroke="none"/>') : "") + (p.mark || "") +
     line(p.bumps ? "M21 48C19 30 25 16 48 15H72C95 16 101 30 99 48" : "M20 48C18 5 102 5 100 48", p.hp, 4).replace(/<path/g, p.bumps ? '<path visibility="hidden"' : "<path") + both('<rect x="12" y="39" width="14" height="25" rx="7" fill="' + p.hp + '"/>') + (p.front || "") +
     both('<ellipse cx="34" cy="65" rx="6" ry="3.800" fill="#ff8f9c" fill-opacity=".75" stroke="none"/>') + (p.extra || "") + muzzle +
-    '<g class="awake"><g class="ey">' + both(eye) + "</g>" + sing + '</g><g class="shut">' + both(shut) + rest + "</g></g></g>" +
+    '<g class="open"><g class="ey">' + both(eye) + '</g></g><g class="lids">' + both(shut) + '</g><g class="luv">' + both(heart) + '</g><g class="sing">' + sing + '</g><g class="calm">' + rest + "</g>" + tear(ex - 2) + tear(122 - ex) + "</g></g>" +
     note(6, 20) + note(108, 12) + zz(109, 6, 8) + zz(116, -10, 6) + "</svg>";
 }
 let pet = (() => { try { const p = localStorage.getItem("pet"); return p === "" || PETS[p] ? p : "kucing"; } catch { return "kucing"; } })(), drawnPet;
 const danceOf = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-function showPet(item){
-  const b = $("pet");
+const toPet = v => typeof v === "string" && Object.hasOwn(PETS, v) ? v : "";
+// Yang tidak sedang mendengarkan, misalnya menjeda sendiri atau koneksinya putus, pet-nya tidur.
+const awake = st => S.playing && !["self", "away", "stuck", "error", "noplayer", "lost"].includes(st);
+function pose(b, on, item, id){
+  b.classList.toggle("dance", on); b.classList.toggle("asleep", !on);
+  // Temponya sama untuk semua, gayanya berbeda tiap orang.
+  if (item) { const n = danceOf(item.id); b.dataset.move = (n + (id ? danceOf(id) : 0)) % 3; b.style.setProperty("--b", (.42 + n % 7 * .025).toFixed(3) + "s"); }
+}
+const narrow = matchMedia("(max-width:800px)");
+narrow.addEventListener("change", () => showPets());
+function showPets(){
+  const b = $("pet"), item = S.items.find(x => x.k === S.cur);
   if (drawnPet !== pet) {
-    drawnPet = pet; b.classList.toggle("none", !pet);
-    if (pet) b.innerHTML = petSvg(pet); else b.textContent = "Pilih pet";
+    drawnPet = pet; b.classList.toggle("none", !pet); calmDown(b);
+    if (pet) { b.innerHTML = petSvg(pet); b.append(el("span", "pn", "Kamu")); } else b.textContent = "Pilih pet";
     b.title = pet ? "Ganti pet" : ""; b.setAttribute("aria-label", pet ? "Pet: " + PETS[pet].name + ". Ganti pet" : "Pilih pet");
   }
-  b.classList.toggle("pet", !!pet); b.classList.toggle("dance", !!pet && S.playing); b.classList.toggle("asleep", !!pet && !S.playing);
-  if (item) { const n = danceOf(item.id); b.dataset.move = n % 3; b.style.setProperty("--b", (.42 + n % 7 * .025).toFixed(3) + "s"); }
+  b.classList.toggle("pet", !!pet); b.classList.toggle("me", !!pet);
+  if (pet) pose(b, awake(localPaused ? "self" : ""), item, ""); else b.classList.remove("dance", "asleep");
+  // Pet orang lain. Yang tidak muat diringkas menjadi angka.
+  const all = [{ id: S.host, name: S.hostName, st: !isHost && !hostAlive() ? "lost" : S.hostSt, pet: S.hostPet }, ...S.roster].filter(p => p.id && p.id !== sid && toPet(p.pet));
+  const max = narrow.matches ? 4 : 9, seen = all.slice(0, max), box = $("crew"), more = all.length - seen.length;
+  const old = new Map([...box.querySelectorAll(".peer")].map(e => [e.dataset.id, e]));
+  const now = seen.map(p => {
+    let e = old.get(p.id);
+    if (!e) { e = el("div", "pet peer"); e.dataset.id = p.id; }
+    if (e.dataset.pet !== p.pet || e.title !== p.name) { calmDown(e); e.dataset.pet = p.pet; e.title = p.name; e.innerHTML = petSvg(p.pet); e.append(el("span", "pn", p.name)); }
+    pose(e, awake(toStatus(p.st)), item, p.id); return e;
+  });
+  if (more) { const e = box.querySelector(".rest") || el("div", "rest"); e.textContent = "+" + more; now.push(e); }
+  // Hanya disusun ulang kalau orangnya berubah, supaya animasinya tidak mulai dari awal.
+  if (now.length !== box.children.length || now.some((e, i) => e !== box.children[i])) box.replaceChildren(...now);
+  const stand = b.parentNode; stand.classList.toggle("many", !!now.length); stand.style.setProperty("--n", now.length + 1);
+}
+const MOVES = { "❤️": "love", "🔥": "fire", "😂": "laugh", "👏": "clap", "😭": "cry", "🎉": "party" };
+function calmDown(b){ clearTimeout(b.calm); delete b.dataset.react; const e = b.querySelector(".em"); if (e) e.remove(); }
+function petReact(b, emoji){
+  calmDown(b); void b.offsetWidth;
+  b.dataset.react = MOVES[emoji]; const e = el("span", "em", emoji); e.setAttribute("aria-hidden", "true"); b.append(e); b.calm = setTimeout(calmDown, 2400, b);
+}
+// Host versi lama tidak menyertakan id pengirim, jadi dicocokkan lewat nama.
+function reactor(m){
+  const list = [{ id: S.host, name: S.hostName, pet: S.hostPet }, ...S.roster], p = m.id ? list.find(p => p.id === m.id) : list.find(p => p.name === m.who);
+  if (!p) return null;
+  const mine = p.id === sid;
+  return { pet: mine ? pet : toPet(p.pet), at: mine ? $("pet") : [...$("crew").children].find(e => e.dataset.id === p.id) };
 }
 $("pets").append(...[...Object.keys(PETS), ""].map((id, i) => {
   const b = el("button", id ? "pet dance" : "no"); b.type = "button"; b.dataset.pet = id;
   if (id) { b.innerHTML = petSvg(id); b.dataset.move = i % 3; b.append(el("span", "", PETS[id].name)); } else b.textContent = "Tanpa pet";
-  b.onclick = () => { pet = id; try { localStorage.setItem("pet", id); } catch {} markPet(); render(); }; return b;
+  b.onclick = () => { pet = id; try { localStorage.setItem("pet", id); } catch {} markPet(); showPets(); if (isHost) publish(); else ping(); }; return b;
 }));
 function markPet(){ for (const b of $("pets").children) b.setAttribute("aria-pressed", b.dataset.pet === pet); }
 $("pet").onclick = () => { markPet(); $("petBox").showModal(); };
@@ -1411,7 +1509,7 @@ function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   showTheme();
   const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
-  const enter = swap && leaveSong(last); showPet(item);
+  const enter = swap && leaveSong(last); showPets();
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
@@ -1479,6 +1577,7 @@ let drawnPeople = "";
 function renderPeople(){
   const list = [{ name: S.people[0] || "", st: S.hostSt }, ...S.roster], key = JSON.stringify([isHost, list.map(p => [p.id, p.name])]);
   if (key !== drawnPeople) { drawnPeople = key; drawPeople(list); }
+  showPets();
   // Teks status diganti di tempat, supaya tombol di sebelahnya tidak ikut digambar ulang.
   list.forEach((p, i) => {
     const mine = isHost ? !i : p.id === sid, st = mine ? myStatus() : !isHost && !i && S.host && !hostAlive() ? "lost" : toStatus(p.st), e = $("people").children[i].querySelector(".st"), text = STATUS[st] || "";
@@ -1519,8 +1618,14 @@ function showChat(m){
 function showNote(m){ addChat(el("li", "note", String(m.text))); }
 function showReact(m){
   if ($("float").children.length >= 30) return;
-  const d = el("div", "", String(m.e)); d.append(el("span", "", String(m.who)));
-  d.style.right = 4 + Math.random() * 30 + "%"; d.onanimationend = () => d.remove();
+  const r = MOVES[m.e] && reactor(m), d = el("div", "", String(m.e));
+  // Pet yang tidak terlihat, misalnya di tab Chat pada HP, muncul bersama emojinya.
+  if (r && r.pet) {
+    if (r.at && r.at.offsetHeight) petReact(r.at, m.e);
+    else { d.textContent = ""; const b = el("div", "pet dance"); b.innerHTML = petSvg(r.pet); d.append(b); petReact(b, m.e); }
+  }
+  d.append(el("span", "", String(m.who)));
+  d.style.right = 4 + Math.random() * 30 + "%"; d.onanimationend = e => { if (e.target === d) d.remove(); };
   $("float").append(d);
 }
 function addChat(li){
