@@ -427,7 +427,8 @@ function showLog(){
 let sentItems = "", lastFull = 0, lastNeed = 0;
 function publish(measure = true){
   if (!isHost) return;
-  if (measure && ready && loaded === S.cur && S.cur) {
+  if (asleep()) { S.pos = target(); S.running = true; }
+  else if (measure && ready && loaded === S.cur && S.cur) {
     S.pos = player.getCurrentTime() || 0;
     S.running = S.playing && player.getPlayerState() === 1;
   }
@@ -572,15 +573,39 @@ function accept(from, next){
   render(); follow();
 }
 let yielding = false;
-function handover(id){
+// auto: host pindah aplikasi di HP, jadi tidak perlu bertanya.
+function handover(id, auto = false){
   const g = guests.get(id);
-  if (!g || yielding || !confirm("Jadikan " + g.name + " host? Kamu akan menjadi tamu.")) return;
+  if (!g || yielding || (!auto && !confirm("Jadikan " + g.name + " host? Kamu akan menjadi tamu."))) return;
   const i = rid(16); let n = 0; yielding = true;
   (function ask(){
-    if (!isHost || !guests.has(id)) { yielding = false; return; }
-    if (n++ >= 6) { yielding = false; toast(g.name + " belum merespons. Kamu tetap jadi host."); return; }
+    if (!isHost || !guests.has(id) || (auto && !document.hidden)) { yielding = false; return; }
+    if (n++ >= 6) { yielding = false; if (auto) { g.skip = Date.now(); passOn(); } else toast(g.name + " belum merespons. Kamu tetap jadi host."); return; }
     transmit({ t: "yield" }, id, i); setTimeout(ask, 1000);
   })();
+}
+// HP menghentikan video saat pindah aplikasi atau layar terkunci. Itu bukan jeda yang disengaja.
+const phone = () => matchMedia("(pointer: coarse)").matches;
+const hiddenPhone = () => document.hidden && phone();
+// Host yang videonya dihentikan HP: waktu lagu diteruskan memakai jam, sampai host dipindahkan.
+function asleep(){ return isHost && hiddenPhone() && ready && S.playing && !!S.cur && loaded === S.cur && ![1, 3].includes(player.getPlayerState()); }
+function passOn(){
+  if (!asleep() || yielding) return;
+  const now = Date.now(), able = [...guests].filter(([, g]) => now - g.last < 6000 && !(now - g.skip < 60000));
+  const to = able.find(([, g]) => g.st === "play") || able.find(([, g]) => g.st === "buffer");
+  if (to) { publish(); handover(to[0], true); }
+  // Tidak ada lagi yang mendengarkan, jadi room dijeda di posisi terakhir.
+  else { S.playing = false; publish(); }
+}
+let backAt = 0;
+function comeBack(){
+  backAt = Date.now();
+  if (!phone() || localPaused || !S.playing || !S.cur || !ready) return;
+  // Sendirian: lanjut dari posisi terakhir, bukan dari waktu yang terlewat.
+  if (isHost && !guests.size && loaded === S.cur) { S.pos = player.getCurrentTime() || 0; S.at = Date.now(); }
+  resync();
+  // Sebagian HP melarang video jalan tanpa ketukan.
+  setTimeout(() => { if (!document.hidden && S.playing && S.cur && ![1, 3].includes(player.getPlayerState())) $("rejoin").hidden = false; }, 3000);
 }
 function promote(handed = false){
   const resumed = resuming, old = S.hostName, oldId = S.host, now = Date.now();
@@ -607,7 +632,7 @@ function elect(){
   lastBeat = now;
   if (resuming) { if (now - graceFrom > 4000) promote(); return; }
   if (!S.term) return;
-  const i = S.roster.findIndex(r => r.id === sid), rank = i < 0 ? S.roster.length : i;
+  const i = S.roster.findIndex(r => r.id === sid), rank = (i < 0 ? S.roster.length : i) + (hiddenPhone() ? S.roster.length : 0);
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
 }
 function showRole(){ $("lockRow").hidden = $("voteRow").hidden = $("fairRow").hidden = $("clearAll").hidden = $("themeRow").hidden = !isHost; }
@@ -637,7 +662,7 @@ function beat(){
   if (isHost) {
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
-    publish();
+    publish(); passOn();
   } else { ping(); follow(); elect(); renderPeople(); }
   showStatus();
 }
@@ -667,7 +692,7 @@ function follow(){
   }
   const st = player.getPlayerState();
   if (!S.playing) { if (st === 1 || st === 3) player.pauseVideo(); }
-  else if (!localPaused && !pausing && st !== 1 && st !== 3 && !(st === 0 && S.running)) player.playVideo();
+  else if (!localPaused && !pausing && !hiddenPhone() && st !== 1 && st !== 3 && !(st === 0 && S.running)) player.playVideo();
   // Lagu diulang host, tapi pemutar di sini sudah terlanjur berhenti di akhir.
   if (!isHost && !localPaused && S.playing && S.running && st === 0 && Date.now() - lastSeek > 2500 && target() < player.getDuration() - 3) { lastSeek = Date.now(); player.seekTo(target() + .15, true); player.playVideo(); return; }
   // Host adalah acuan waktu. Tamu menyesuaikan kalau selisih lebih dari 0,8 detik.
@@ -686,14 +711,18 @@ function changed(e){
   if (e.data === 0 && isHost && S.playing && loaded === S.cur) { advance(true); publish(false); return; }
   if (e.data === 1) {
     fails = 0; badSong = null;
-    if (localPaused) { localPaused = false; $("rejoin").hidden = true; }
+    localPaused = false; $("rejoin").hidden = true;
     if (isHost && !S.playing && loaded === S.cur) S.playing = !S.done;
     const item = loaded === S.cur && S.items.find(x => x.k === S.cur);
     if (item) remember(item);
     if (isHost) publish(); else follow();
   }
-  if (e.data === 2 && S.playing && !pausing) { pausing = true; setTimeout(() => {
+  if (e.data === 2 && S.playing && !pausing) { pausing = true;
+    // Kabar jeda dari HP bisa datang sesaat sebelum halaman disembunyikan, atau baru setelah dibuka lagi.
+    const away = hiddenPhone() || (phone() && Date.now() - backAt < 1000);
+    setTimeout(() => {
     pausing = false;
+    if (away || hiddenPhone()) { if (document.hidden) passOn(); else follow(); return; }
     // Jeda dari klik di video: host menjeda room, tamu hanya menjeda device-nya.
     if (!S.playing || player.getPlayerState() !== 2 || player.getDuration() - player.getCurrentTime() < 1.5) return;
     if (isHost) { S.playing = false; publish(); } else { localPaused = true; $("rejoin").hidden = false; }
@@ -731,7 +760,7 @@ function myStatus(){
 }
 // Tab di latar belakang diperlambat browser, jadi diamnya belum tentu karena koneksi.
 const guestStatus = g => Date.now() - g.last > 12000 ? (g.bg ? "away" : "lost") : g.st;
-document.addEventListener("visibilitychange", () => { if (!isHost && key) ping(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) comeBack(); if (!isHost && key) ping(); });
 
 // Layar dijaga tetap menyala hanya selama lagu diputar. Browser melepasnya sendiri saat tab disembunyikan.
 let wake = null, wakeBusy = false, wakeRetry = 0;
