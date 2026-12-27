@@ -181,20 +181,44 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 #song{display:flow-root;position:relative;flex:1;min-width:0}
 /* Pet berdiri di samping judul, tidak pernah di atas video. Gerakannya ada di grup-grup SVG. */
 .stand{display:flex;align-items:flex-end;gap:12px}
-#pet{flex:none;width:112px;padding:0;margin:12px 0 -4px;background:none;border:0;border-radius:24px}
+#mine{position:relative;flex:none;width:112px;margin:12px 0 -4px}
+#pet{display:block;width:100%;padding:0;background:none;border:0;border-radius:24px;touch-action:manipulation}
+#petEdit{position:absolute;z-index:4;right:-8px;top:-8px;width:40px;min-height:40px;padding:0;gap:0;font-size:0;background:none;border:0}
+#petEdit::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--panel)}
+#petEdit::after{content:"";position:absolute;width:15px;height:15px;background:var(--on);-webkit-mask:var(--i-pen) center/contain no-repeat;mask:var(--i-pen) center/contain no-repeat}
+.peer{cursor:pointer}
+/* Hati saat pet dielus. Naiknya hanya sampai atas pet, jadi tidak pernah menyentuh video. */
+.hearts{position:absolute;inset:0;pointer-events:none;font-style:normal}
+.hearts i{position:absolute;left:var(--x);top:44%;font-style:normal;font-size:1.15rem;line-height:1;opacity:0;animation:p-love 1.5s ease-out var(--d) both}
+@keyframes p-love{0%{opacity:0;transform:translateY(8px) scale(.3)}25%{opacity:1;transform:translateY(-6px) scale(1.15)}65%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(.9)}}
+.hearts b{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:130%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 9px;border-radius:10px;background:var(--on);color:var(--room);font-size:.75rem;line-height:1.5;animation:p-by 1.9s ease both}
+@keyframes p-by{0%,100%{opacity:0}15%,75%{opacity:1}}
+/* Pet yang pamit berjalan ke tepi kartu. */
+.deck>.bye{position:absolute;z-index:1;pointer-events:none}
+/* Hiasan langit sesuai jam di perangkat ini, di belakang tulisan dan pet. */
+.stand{position:relative;isolation:isolate}
+.sky{position:absolute;z-index:-1;right:22px;bottom:30px;width:180px;pointer-events:none;color:var(--ring)}
+.many>.sky{bottom:auto;top:4px;right:0;width:150px}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
+.sky svg{display:block;width:100%;overflow:hidden}
+.sky .cl{fill:color-mix(in srgb,#fff 30%,var(--room))}
+.playing .sky .cl{animation:drift 9s ease-in-out infinite alternate}.playing .sky .cl+.cl{animation-direction:alternate-reverse}
+.playing .sky .st{animation:waiting 2.6s ease-in-out infinite alternate}.playing .sky .st:nth-of-type(2n){animation-delay:-1.4s}
+@keyframes drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}
+.video>#idle>.sky{right:22px;top:18px;bottom:auto;width:min(36%,230px);z-index:0}
+.video>#idle>:not(.sky){position:relative;z-index:1}
 #pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
-#pet.none{width:auto;margin:0 0 10px;padding:6px 14px;background:var(--panel);font-size:.9rem}
-.empty .stand,#room[data-tab=chat] :is(#pet,.peer,.rest){display:none}
+#mine:has(.none){width:auto;margin:0 0 10px}#pet.none{padding:6px 14px;background:var(--panel);font-size:.9rem}
+.empty .stand,#room[data-tab=chat] :is(#mine,.peer,.rest,.sky){display:none}
 /* Kalau ada pet orang lain, semuanya berjajar di bawah judul. --n: jumlah yang tampil. */
 #crew{display:contents}
 .stand.many{flex-wrap:wrap;gap:0 6px}
 .many #song{flex:1 0 100%}
-.many :is(#pet,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:14px 0 2px}
+.many :is(#mine,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:14px 0 2px}
 #pet,.peer{position:relative}
 .peer svg{display:block;width:100%;overflow:visible}
 .peer .nt{display:none}
 .many .rest{align-self:center;text-align:center;font-weight:700}
-.many #pet.none{padding:4px;font-size:.8rem;line-height:1.2;align-self:center}
+.many #mine:has(.none){align-self:center}.many #pet.none{padding:4px;font-size:.8rem;line-height:1.2}
 .pn{display:none}
 .many .pn{display:block;width:100%;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:.8rem;font-weight:600;line-height:1.3}
 .many #pet:not(.none){display:block}
@@ -215,6 +239,14 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .dance[data-move="1"] .aL{animation:p-upL var(--b) ease-in-out infinite alternate}.dance[data-move="1"] .aR{animation:p-upR var(--b) ease-in-out infinite alternate}
 .dance[data-move="2"] .bd{animation:p-slide calc(var(--b)*2) ease-in-out infinite alternate}
 .dance[data-move="2"] .hd{animation:p-tilt calc(var(--b)*2) ease-in-out infinite alternate}
+.dance[data-move="3"] :is(.bd,.ft){animation:p-spin calc(var(--b)*8) ease-in-out infinite}.dance[data-move="3"] .aL{animation:p-upL calc(var(--b)*2) ease-in-out infinite alternate}.dance[data-move="3"] .aR{animation:p-upR calc(var(--b)*2) ease-in-out infinite alternate}
+.dance[data-move="4"] :is(.bd,.ft){animation:p-side calc(var(--b)*4) ease-in-out infinite}.dance[data-move="4"] .hd{animation:p-tilt calc(var(--b)*2) ease-in-out infinite alternate}
+.dance[data-move="5"] .bd{animation:p-groove calc(var(--b)*4) ease-in-out infinite}.dance[data-move="5"] .aL{animation:p-hip calc(var(--b)*2) ease-in-out infinite alternate}.dance[data-move="5"] .aR{animation:p-point calc(var(--b)*4) ease-in-out infinite}
+@keyframes p-spin{0%,25%,50%,100%{transform:none}12%,37%{transform:translateY(-7px)}61%{transform:translateY(-9px) scale(.35,1.03);animation-timing-function:step-end}62%{transform:translateY(-9px) scale(-.4,1.03)}70%,74%{transform:scale(-1,1)}81.500%{transform:translateY(-9px) scale(-.35,1.03);animation-timing-function:step-end}82%{transform:translateY(-9px) scale(.4,1.03)}91%{transform:scale(1.05,.94)}}
+@keyframes p-side{0%,100%{transform:translateX(-9px) scale(1.06,.92)}25%{transform:translateY(-13px) scale(.97,1.04)}50%{transform:translateX(9px) scale(1.06,.92)}75%{transform:translateY(-13px) scale(.97,1.04)}}
+@keyframes p-groove{0%,100%{transform:rotate(-6deg)}25%{transform:scale(1.04,.93)}50%{transform:rotate(6deg)}75%{transform:scale(1.04,.93)}}
+@keyframes p-hip{from{transform:rotate(38deg)}to{transform:rotate(52deg)}}
+@keyframes p-point{0%,40%{transform:rotate(-125deg)}50%,90%{transform:rotate(-20deg)}100%{transform:rotate(-125deg)}}
 .dance .nt{animation:p-note calc(var(--b)*5) ease-out infinite}.dance .nt+.nt{animation-delay:calc(var(--b)*2.5)}
 /* Tidur: badannya rebah dengan kepala di bantal, lalu selimut menutupi badan. Perpindahannya diatur di morph(). */
 .pet .lie{transform-origin:60px 70px}.pet .pw{transform-origin:24px 126px}.pet .bl{transform-origin:96px 126px}.pet .br{transform-origin:94px 126px}
@@ -230,8 +262,13 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .asleep .zz{animation:p-note 3.6s ease-out infinite}.asleep .zz+.zz{animation-delay:1.8s}
 /* Reaksi: tiap emoji punya gerakan dan wajah sendiri, menggantikan joget selama 2,4 detik. */
 .pet[data-react] :is(.open,.sing){opacity:1}.pet[data-react] :is(.lids,.calm){opacity:0}.pet[data-react] :is(.zz,.nt){visibility:hidden}.pet[data-react]:not([data-react=party]) .ft{animation:none}
-.pet:is([data-react=love],[data-react=laugh],[data-react=cry]) .open{opacity:0}
-.pet[data-react=love] .luv,.pet:is([data-react=laugh],[data-react=cry]) .lids{opacity:1}
+.pet:is([data-react=love],[data-react=laugh],[data-react=cry],[data-react=pat]) .open{opacity:0}
+.pet[data-react=love] .luv,.pet:is([data-react=laugh],[data-react=cry],[data-react=pat]) .lids{opacity:1}
+.pet[data-react][data-react=pat] .bd{animation:p-beat .42s ease-in-out infinite alternate}.pet[data-react][data-react=pat] .hd{animation:p-tilt .84s ease-in-out infinite alternate}
+.pet[data-react][data-react=pat] .aL{animation:p-hugL .42s ease-in-out infinite alternate}.pet[data-react][data-react=pat] .aR{animation:p-hugR .42s ease-in-out infinite alternate}
+.pet[data-react][data-react=wave] .bd{animation:p-stomp .5s ease-in-out infinite alternate}.pet[data-react][data-react=wave] .hd{animation:p-tilt 1s ease-in-out infinite alternate}
+.pet[data-react][data-react=wave] .aR{animation:p-wave .3s ease-in-out infinite alternate}.pet[data-react][data-react=wave] .aL{animation:none}
+@keyframes p-wave{from{transform:rotate(-105deg)}to{transform:rotate(-150deg)}}
 .pet[data-react][data-react=love] .bd{animation:p-beat .4s ease-in-out infinite alternate}
 .pet[data-react][data-react=love] .hd{animation:p-tilt .8s ease-in-out infinite alternate}
 .pet[data-react][data-react=love] .aL{animation:p-hugL .4s ease-in-out infinite alternate}.pet[data-react][data-react=love] .aR{animation:p-hugR .4s ease-in-out infinite alternate}
@@ -579,8 +616,9 @@ details[open]>summary{margin-bottom:8px}
   #rejoin,#recapNow{width:calc(100% - 20px)}
   .ctl{margin-bottom:10px}
   .stand{gap:8px}
-  #pet{width:88px}
-  .many :is(#pet,.peer,.rest){--w:74px}
+  #mine{width:88px}
+  .sky{width:132px;right:14px;bottom:26px}.many>.sky{width:112px;right:0;bottom:auto}.video>#idle>.sky{right:10px;top:12px;width:34%}
+  .many :is(#mine,.peer,.rest){--w:74px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
@@ -652,7 +690,7 @@ details[open]>summary{margin-bottom:8px}
   #suggest,#votes,#reply,#names,#rejoin,#recapNow,#fairHint,#saveList,#closeResults,#clearHist,#queue:empty::before,#chat:empty::before,#play::before,.playing #play::before{animation:soft .15s ease}
   .waiting{animation:none}
   button:hover>.pic img,#results button:hover img{transform:none}
-  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em{animation:none!important}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
+  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em,.sky g,.sky path{animation:none!important}.hearts i{animation-name:p-by}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
   #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
@@ -692,14 +730,15 @@ details[open]>summary{margin-bottom:8px}
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="video"><span id="cover" aria-hidden="true"><img id="coverPic" alt=""><span id="coverText"><span class="bars"><i></i><i></i><i></i></span><span>Menyiapkan pemutar</span></span></span><div id="player"></div>
-        <div id="idle"><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
+        <div id="idle"><div class="sky" aria-hidden="true"></div><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div class="stand">
         <div id="song"><div id="title">Belum ada lagu</div>
         <p class="dim" id="from"></p>
         <p id="memo" hidden></p></div>
-        <button id="pet" type="button" aria-haspopup="dialog"></button>
+        <div class="sky" aria-hidden="true"></div>
+        <div id="mine"><button id="pet" type="button"></button><button id="petEdit" type="button" aria-haspopup="dialog" title="Ganti pet">Ganti pet</button></div>
         <div id="crew" aria-hidden="true"></div>
       </div>
       <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
@@ -812,7 +851,7 @@ details[open]>summary{margin-bottom:8px}
   <div id="pets" role="group" aria-labelledby="petTitle"></div>
   <div id="wearPart"><h3 id="wearTitle">Aksesori</h3>
   <div id="wears" role="group" aria-labelledby="wearTitle"></div></div>
-  <p class="dim">Semua orang di room melihat pet pilihanmu. Kirim reaksi yang sama hampir bersamaan dengan teman, nanti pet kalian tos.</p>
+  <p class="dim">Semua orang di room melihat pet pilihanmu. Sentuh pet siapa pun untuk mengelusnya. Kirim reaksi yang sama hampir bersamaan dengan teman, nanti pet kalian tos.</p>
   <form method="dialog"><button class="main">Selesai</button></form>
 </dialog>
 <dialog id="memoBox" aria-labelledby="memoTitle">
@@ -962,6 +1001,11 @@ function command(c, who, trusted, id = sid){
   }
   if (c.t === "react") {
     if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e, id }; showReact(m); send(m); const e = S.playing && recapSong(); if (e) e.reacts++; }
+    return;
+  }
+  if (c.t === "pat") {
+    const to = String(c.to || "");
+    if (to === sid || guests.has(to)) { const m = { t: "pat", who, id, to }; showPat(m); send(m); }
     return;
   }
   if (c.t === "vote") {
@@ -1125,7 +1169,7 @@ function publish(measure = true){
 function act(c){
   if (isHost) command(c, me, true);
   else if (!online() || !hostAlive()) toast("Belum tersambung ke host.");
-  else if (c.t === "react") transmit(c);
+  else if (c.t === "react" || c.t === "pat") transmit(c);
   else {
     // Perintah lama yang sudah digantikan tidak perlu diulang.
     const kind = t => t === "play" || t === "pause" ? "play" : t;
@@ -1175,7 +1219,7 @@ async function receive(dir, raw){
     d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(seal(u.slice(0, 12), dir), key, u.slice(12))));
   } catch { return; }
   if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid) || d.from === sid) return;
-  if (dir === "h" && isHost && d.m.t !== "ping" && d.m.t !== "react") transmit({ t: "ack", i: d.i }, String(d.from));
+  if (dir === "h" && isHost && d.m.t !== "ping" && d.m.t !== "react" && d.m.t !== "pat") transmit({ t: "ack", i: d.i }, String(d.from));
   // Pesan yang sama datang dari dua server; proses sekali saja.
   if (d.m.t !== "bye" && seen.has(d.i)) return;
   seen.add(d.i); if (seen.size > 2000) seen.delete(seen.values().next().value);
@@ -1201,7 +1245,8 @@ function fromGuest(id, name, m){
   if (m.t === "need") { lastFull = 0; publish(); }
   else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
-  else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false, id); }
+  else if (m.t === "pat" && Date.now() - (g.pat || 0) < 250) return;
+  else { if (m.t === "pat") g.pat = Date.now(); if (m.t === "react") g.react = Date.now(); command(m, g.name, false, id); }
 }
 function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); countVotes(); } }
 function fromHost(from, m){
@@ -1234,6 +1279,7 @@ function fromHost(from, m){
     if (rtt <= bestRtt) { bestRtt = rtt; offset = m.h + rtt / 2 - Date.now(); }
   } else if (m.t === "ack") outbox.delete(m.i);
   else if (m.t === "react") showReact(m);
+  else if (m.t === "pat") { if (m.id !== sid) showPat(m); }
   else if (m.t === "sync") { if (!localPaused) resync(); }
   else if (m.t === "yield") promote(true);
   showStatus();
@@ -1659,10 +1705,18 @@ const awake = st => S.playing && !["self", "away", "stuck", "error", "noplayer",
 const lying = b => b.matches(".asleep:not([data-react])"), limbs = [800, 0];
 const DOWN = { pw: [900, 0], lie: [1300, 350], bl: [1000, 1350], open: [350, 700], lids: [350, 700], sing: [350, 300], calm: [350, 300], zs: [700, 2100] };
 const RISE = { bl: [700, 0], open: [300, 350], lids: [300, 350], lie: [1200, 450], pw: [800, 1100], zs: [250, 0], sing: [300, 1200], calm: [300, 1200] };
+const joints = svg => [...svg.querySelectorAll(".pw,.lie,.bl,.zs,.bd,.hd,.ft,.tl,.aL,.aR,.eL,.eR,.open,.lids,.sing,.calm")].map(e => { const s = getComputedStyle(e); return [e, { transform: s.transform, opacity: s.opacity }]; });
+// Peralihan singkat antara dua gerakan sambil tetap berdiri.
+function blend(b, change, ms = 450){
+  const svg = b.querySelector("svg");
+  if (!svg || !b.offsetHeight || calm.matches) { change(); return; }
+  const list = joints(svg); change();
+  for (const [e, from] of list) if (e.matches(".bd,.hd,.ft,.tl,.aL,.aR,.eL,.eR")) e.animate([from, {}], { duration: ms, easing: "ease-in-out" });
+}
 function morph(b, change, speed = 1){
   const svg = b.querySelector("svg"), was = lying(b);
   if (!svg || !b.offsetHeight) { change(); return; }
-  const list = [...svg.querySelectorAll(".pw,.lie,.bl,.zs,.bd,.hd,.ft,.tl,.aL,.aR,.eL,.eR,.open,.lids,.sing,.calm")], from = list.map(e => { const s = getComputedStyle(e); return { transform: s.transform, opacity: s.opacity }; });
+  const all = joints(svg), list = all.map(x => x[0]), from = all.map(x => x[1]);
   change();
   const now = lying(b); if (was === now) return;
   if (calm.matches) { svg.animate([{ opacity: 0 }, {}], { duration: 200 }); return; }
@@ -1674,9 +1728,78 @@ function morph(b, change, speed = 1){
 function pose(b, on, item, id){
   const set = () => { b.classList.toggle("dance", on); b.classList.toggle("asleep", !on); };
   if (b.matches(on ? ".asleep" : ".dance")) morph(b, set); else set();
-  // Temponya sama untuk semua, gayanya berbeda tiap orang.
-  if (item) { const n = danceOf(item.id); b.dataset.move = (n + (id ? danceOf(id) : 0)) % 3; b.style.setProperty("--b", (.42 + n % 7 * .025).toFixed(3) + "s"); }
+  // Temponya sama untuk semua, gayanya berbeda tiap orang dan berganti dari waktu ke waktu.
+  if (!item) return;
+  const n = danceOf(item.id), move = String((n + (together ? 0 : danceOf(id) + dancePhase)) % 6), beat = (.42 + n % 7 * .025).toFixed(3) + "s";
+  if (b.dataset.move === move && b.style.getPropertyValue("--b") === beat) return;
+  const next = () => { b.dataset.move = move; b.style.setProperty("--b", beat); };
+  if (on && b.dataset.move && !b.dataset.react) blend(b, next, 700); else next();
+  // Semua gerakan dihitung dari titik waktu yang sama, jadi ketukannya kompak.
+  if (on && b.offsetHeight) for (const a of b.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && a.effect.getComputedTiming().iterations === Infinity) a.startTime = 0;
 }
+// Tiap 14 detik gayanya berganti. Sekali dari tiga giliran semua menari dengan gaya yang sama, asal semuanya sedang mendengarkan.
+let dancePhase = 0, together = false, danceClock = 0;
+function turnDance(){ const p = Math.floor((Date.now() + offset) / 14000) % 6000; if (p !== dancePhase) { dancePhase = p; showPets(); } }
+/* Mengelus pet. */
+let lastPat = 0;
+function patPet(to){
+  if (Date.now() - lastPat < 300) return;
+  lastPat = Date.now();
+  if (!isHost) showPat({ to, id: sid });
+  if (isHost || (online() && hostAlive())) act({ t: "pat", to });
+}
+function showPat(m){
+  const b = m.to === sid ? $("pet") : [...$("crew").children].find(e => e.dataset.id === m.to);
+  if (!b || !b.offsetHeight || !b.querySelector("svg")) return;
+  let box = b.querySelector(".hearts"); if (!box) { box = el("span", "hearts"); box.setAttribute("aria-hidden", "true"); b.append(box); }
+  if (box.children.length < 12) for (let i = 0; i < 3; i++) { const h = el("i", "", "❤️"); h.style.setProperty("--x", 8 + i * 28 + Math.random() * 14 + "%"); h.style.setProperty("--d", i * .14 + "s"); box.append(h); setTimeout(() => h.remove(), 1900); }
+  // Nama yang mengelus, supaya pemilik pet tahu.
+  if (m.id !== sid && m.who) { const old = box.querySelector("b"); if (old) old.remove(); const by = el("b", "", String(m.who).slice(0, 24)); box.append(by); setTimeout(() => by.remove(), 1900); }
+  if (lying(b)) {
+    // Menggeliat sebentar tanpa bangun.
+    if (calm.matches || b.stir) return;
+    const move = (s, k) => b.querySelector(s).animate(k, { duration: 1500, easing: "ease-in-out" });
+    b.stir = move(".hd", [{}, { transform: "rotate(-9deg) translateY(1px)", offset: .25 }, { transform: "rotate(12deg) translateY(4px)", offset: .55 }, { transform: "rotate(0deg) translateY(2px)", offset: .8 }, {}]);
+    b.stir.onfinish = b.stir.oncancel = () => b.stir = null;
+    move(".br", [{}, { transform: "scale(1.06,.93)", offset: .25 }, { transform: "scale(.97,1.12)", offset: .55 }, {}]);
+    return;
+  }
+  if (b.dataset.react && b.dataset.react !== "pat") return;
+  clearTimeout(b.calm);
+  if (!b.dataset.react) blend(b, () => { b.dataset.react = "pat"; }, 250);
+  b.calm = setTimeout(() => { if (b.dataset.react === "pat") blend(b, () => calmDown(b)); }, 1700);
+}
+$("crew").onclick = e => { const p = e.target.closest(".peer"); if (p) patPet(p.dataset.id); };
+/* Datang dan pamit. Baru berlaku setelah isi room yang pertama tampil. */
+let greet = false;
+const steps = (x, out) => Array.from({ length: 9 }, (_, i) => ({ transform: "translate(" + x * (out ? i : 8 - i) / 8 + "px," + (i % 2 ? -9 : 0) + "px)" }));
+const toEdge = r => document.querySelector(".deck").getBoundingClientRect().right - r.left + 10;
+function walkIn(e){
+  const svg = e.querySelector("svg"); if (!svg || !e.offsetHeight) return;
+  if (calm.matches || e.matches(".asleep")) { e.animate([{ opacity: 0 }, {}], { duration: calm.matches ? 150 : 700 }); return; }
+  svg.animate(steps(toEdge(e.getBoundingClientRect())), { duration: 1700, easing: "linear" });
+  e.querySelector(".pn").animate([{ opacity: 0 }, {}], { duration: 500, delay: 1400, fill: "backwards" });
+}
+function walkOut(e, r){
+  const deck = document.querySelector(".deck"), d = deck.getBoundingClientRect(), svg = e.querySelector("svg"); if (!svg || !r.width) return;
+  e.classList.add("bye"); e.style.cssText += ";left:" + (r.left - d.left) + "px;top:" + (r.top - d.top) + "px;width:" + r.width + "px;margin:0";
+  deck.append(e); setTimeout(() => e.remove(), calm.matches ? 160 : 2700);
+  if (calm.matches) { e.animate([{}, { opacity: 0 }], { duration: 150, fill: "forwards" }); return; }
+  petReact(e, "👋"); clearTimeout(e.calm);
+  svg.animate(steps(toEdge(r), true), { duration: 1700, delay: 950, easing: "linear", fill: "forwards" });
+}
+/* Langit mengikuti jam di perangkat ini. */
+const cloud = (x, y, s) => '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><path class="cl" d="M10 34a12 12 0 0 1 2-24A18 18 0 0 1 46 6a14 14 0 0 1 8 28z"/></g>', spark = (x, y, s) => '<path class="st" d="M' + x + " " + (y - s) + "q" + s * .2 + " " + s * .8 + " " + s + " " + s + "-" + s * .8 + " " + s * .2 + "-" + s + " " + s + "-" + s * .2 + "-" + s * .8 + "-" + s + "-" + s + " " + s * .8 + "-" + s * .2 + " " + s + "-" + s + 'z"/>';
+const rays = Array.from({ length: 12 }, (_, i) => '<path d="M0-47V-57" transform="rotate(' + i * 30 + ')"/>').join("");
+const SKIES = {
+  pagi: '<g transform="translate(68 78)"><path d="M-38 6a38 38 0 0 1 76 0z"/><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">' + Array.from({ length: 7 }, (_, i) => '<path d="M0-47V-59" transform="rotate(' + (i * 28 - 84) + ')"/>').join("") + "</g></g>" + cloud(10, 72, .75) + cloud(78, 70, .9),
+  siang: '<g transform="translate(68 61) scale(.93)"><circle r="36"/><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">' + rays + "</g></g>" + cloud(76, 70, .95) + cloud(10, 82, .6),
+  sore: '<g transform="translate(70 68)"><path d="M-46 0a46 46 0 0 1 92 0z"/><path d="M-60 13H60M-42 27H42M-22 41H22" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></g>' + cloud(96, 14, .7),
+  malam: '<path d="M54 6a42 42 0 1 0 32 62 36 36 0 0 1-32-62z"/>' + spark(84, 26, 10) + spark(108, 10, 6) + spark(134, 40, 9) + spark(14, 14, 6) + spark(104, 62, 5) + cloud(10, 78, .7)
+};
+function setSky(k){ for (const e of document.querySelectorAll(".sky")) if (e.dataset.sky !== k) { e.dataset.sky = k; e.innerHTML = '<svg viewBox="0 0 160 120" fill="currentColor">' + SKIES[k] + "</svg>"; } }
+const skyNow = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 ? "malam" : h < 10 ? "pagi" : h < 15 ? "siang" : h < 18.5 ? "sore" : "malam"; };
+setSky(skyNow()); setInterval(() => setSky(skyNow()), 60000);
 const narrow = matchMedia("(max-width:800px)");
 narrow.addEventListener("change", () => showPets());
 function showPets(){
@@ -1684,10 +1807,12 @@ function showPets(){
   if (drawnPet !== pet + "/" + wear) {
     drawnPet = pet + "/" + wear; b.classList.toggle("none", !pet); calmDown(b);
     if (pet) { b.innerHTML = petSvg(pet, wear); b.append(el("span", "pn", "Kamu")); } else b.textContent = "Pilih pet";
-    b.title = pet ? "Ganti pet" : ""; b.setAttribute("aria-label", pet ? "Pet: " + PETS[pet].name + (wear ? " memakai " + WEARS[wear].toLowerCase() : "") + ". Ganti pet" : "Pilih pet");
+    b.title = pet ? "Elus pet" : ""; b.setAttribute("aria-label", pet ? "Elus petmu: " + PETS[pet].name + (wear ? " memakai " + WEARS[wear].toLowerCase() : "") : "Pilih pet"); $("petEdit").hidden = !pet;
   }
   b.classList.toggle("pet", !!pet); b.classList.toggle("me", !!pet);
-  if (pet) pose(b, awake(localPaused ? "self" : ""), item, ""); else b.classList.remove("dance", "asleep");
+  const crowd = [...S.roster, { id: S.host, pet: S.hostPet, st: S.hostSt }].filter(p => p.id && p.id !== sid && toPet(p.pet));
+  together = dancePhase % 3 === 2 && crowd.length > 0 && !localPaused && crowd.every(p => awake(toStatus(p.st)));
+  if (pet) pose(b, awake(localPaused ? "self" : ""), item, sid); else b.classList.remove("dance", "asleep");
   // Pet orang lain. Yang tidak muat diringkas menjadi angka.
   const all = [{ id: S.host, name: S.hostName, st: !isHost && !hostAlive() ? "lost" : S.hostSt, pet: S.hostPet, wear: S.hostWear }, ...S.roster].filter(p => p.id && p.id !== sid && toPet(p.pet));
   const max = narrow.matches ? 4 : 9, seen = all.slice(0, max), box = $("crew"), more = all.length - seen.length;
@@ -1701,11 +1826,21 @@ function showPets(){
   });
   if (more) { const e = box.querySelector(".rest") || el("div", "rest"); e.textContent = "+" + more; now.push(e); }
   // Hanya disusun ulang kalau orangnya berubah, supaya animasinya tidak mulai dari awal.
-  if (now.length !== box.children.length || now.some((e, i) => e !== box.children[i])) box.replaceChildren(...now);
+  const changed = now.length !== box.children.length || now.some((e, i) => e !== box.children[i]), live = changed && greet && b.offsetHeight > 0;
+  const gone = live ? [...old.values()].filter(e => !now.includes(e)) : [], stay = live ? [b, ...now.filter(e => old.has(e.dataset.id))] : [], at = new Map([...gone, ...stay].map(e => [e, e.getBoundingClientRect()]));
+  if (changed) box.replaceChildren(...now);
   showFaces();
-  const stand = b.parentNode; stand.classList.toggle("many", !!now.length); stand.style.setProperty("--n", now.length + 1);
+  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.style.setProperty("--n", now.length + 1);
+  if (live) {
+    const fresh = now.filter(e => e.dataset.id && !old.has(e.dataset.id));
+    // Yang sudah ada bergeser ke tempat barunya, lalu melambai kepada yang datang.
+    for (const e of stay) { const r = at.get(e), n = e.getBoundingClientRect(), svg = e.querySelector("svg"); if (svg && !calm.matches && (r.left !== n.left || r.top !== n.top)) svg.animate([{ transform: "translate(" + (r.left - n.left) + "px," + (r.top - n.top) + "px)" }, { transform: "none" }], { duration: 800, easing: EASE }); }
+    fresh.forEach(walkIn); gone.forEach(e => walkOut(e, at.get(e)));
+    if (fresh.length || gone.length) for (const e of stay) if (e.matches(".dance") && !e.dataset.react) petReact(e, "👋");
+  }
+  if (greet === false && S.host) { greet = 0; setTimeout(() => { if (greet === 0) greet = true; }, 2500); }
 }
-const MOVES = { "❤️": "love", "🔥": "fire", "😂": "laugh", "👏": "clap", "😭": "cry", "🎉": "party" };
+const MOVES = { "❤️": "love", "🔥": "fire", "😂": "laugh", "👏": "clap", "😭": "cry", "🎉": "party", "👋": "wave" };
 function calmDown(b){ clearTimeout(b.calm); delete b.dataset.react; delete b.dataset.side; b.classList.remove("tos"); if (b.walk) { b.walk.cancel(); b.walk = null; } const e = b.querySelector(".em"); if (e) e.remove(); }
 // Yang sedang tidur bangun sebentar untuk bereaksi, lalu tidur lagi.
 const calmSoft = b => morph(b, () => calmDown(b), .8);
@@ -1778,7 +1913,8 @@ function markPet(){
   drawnBox = pet;
   for (const b of $("wears").children) { const old = b.querySelector("svg"); if (old) old.remove(); b.insertAdjacentHTML("afterbegin", petSvg(pet, b.dataset.wear)); }
 }
-$("pet").onclick = () => { markPet(); $("petBox").showModal(); };
+const choosePet = () => { markPet(); $("petBox").showModal(); };
+$("petEdit").onclick = choosePet; $("pet").onclick = () => pet ? patPet(sid) : choosePet();
 /* Saran lagu dari favorit dan riwayat di perangkat ini. Tiap orang melihat sarannya sendiri, dan tidak memakai kuota pencarian YouTube. */
 const PICKS = 3;
 let picks = [], passed = new Set(), drawnPicks = "";
@@ -1955,7 +2091,7 @@ function render(){
     glow.hidden = !item;
   }
   $("cover").hidden = !item; if (item && !ready && $("coverPic").getAttribute("src") !== pic) $("coverPic").src = pic;
-  if (!item && last !== "") rise($("idle").firstElementChild, last === undefined ? 1150 : 0);
+  if (!item && last !== "") rise($("idle").querySelector("b"), last === undefined ? 1150 : 0);
   if (enter) enter();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
@@ -2243,7 +2379,7 @@ $("enter").onsubmit = e => {
   $("lobby").hidden = true; $("room").hidden = false; scrollTo(0, 0); showRole();
   render(); arrive(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
-  setInterval(beat, 2000);
+  setInterval(beat, 2000); turnDance(); danceClock = setInterval(turnDance, 1000);
   setInterval(keepAwake, 1000);
   setInterval(() => bestRtt = Infinity, 60000);
 };
@@ -2283,6 +2419,23 @@ function recapData(){
 }
 function span(sec){ const m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60); return h ? h + " jam" + (m % 60 ? " " + m % 60 + " menit" : "") : m + " menit"; }
 let recapFile = null;
+// Pet semua orang di room berdiri di depan logo. Yang paling depan digambar terakhir.
+async function drawCrew(g, W){
+  const all = [{ pet, wear }, ...[{ id: S.host, pet: S.hostPet, wear: S.hostWear }, ...S.roster].filter(p => p.id && p.id !== sid).map(p => ({ pet: toPet(p.pet), wear: toWear(p.wear) }))].filter(p => p.pet).slice(0, 9);
+  const pics = await Promise.all(all.map(async (p, i) => {
+    const t = document.createElement("template"); t.innerHTML = petSvg(p.pet, p.wear); const s = t.content.firstChild;
+    for (const e of s.querySelectorAll(".pw,.bl,.lids,.luv,.calm,.tear,.nt,.zs")) e.remove();
+    const up = [[-100, 100], [-8, 105], [-105, 8]][i % 3];
+    s.querySelector(".aL").setAttribute("transform", "rotate(" + -up[0] + " 39 92)"); s.querySelector(".aR").setAttribute("transform", "rotate(" + -up[1] + " 81 92)");
+    s.setAttribute("viewBox", "-12 -24 144 156"); s.setAttribute("width", 432); s.setAttribute("height", 468);
+    const img = new Image(); img.src = "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(s));
+    try { await img.decode(); return img; } catch { return null; }
+  }));
+  const list = pics.filter(Boolean), front = list.slice(0, 5), back = list.slice(5);
+  const row = (imgs, w, foot) => { const h = w * 156 / 144, gap = Math.min(w * .8, 440 / imgs.length), mid = 796; imgs.forEach((img, i) => g.drawImage(img, Math.min(W - w - 8, mid + (i - (imgs.length - 1) / 2) * gap - w / 2), foot - h * .955, w, h)); };
+  if (back.length) row(back, 130, 500);
+  if (front.length) row(front, [300, 250, 200, 176, 158][front.length - 1], 612);
+}
 async function drawRecap(d){
   try { await Promise.all(["800 90px Figtree", "600 40px Figtree"].map(f => document.fonts.load(f))); } catch {}
   const c = $("recapPic"), g = c.getContext("2d"), css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue("--" + n).trim(), W = c.width, H = c.height, L = 84;
@@ -2296,6 +2449,7 @@ async function drawRecap(d){
   g.beginPath(); g.arc(0, 0, 92, 0, 7); g.fill();
   for (const r of [146, 204]) for (const a of [0, Math.PI]) { g.beginPath(); g.arc(0, 0, r, a - .72, a + .72); g.stroke(); }
   g.fillStyle = col("hot"); g.beginPath(); g.moveTo(-25, -45); g.lineTo(50, 0); g.lineTo(-25, 45); g.fill(); g.restore();
+  await drawCrew(g, W);
   const ink = col("on");
   text("Rekap Dengar Bareng", L, 122, 44, 800, ink);
   text(new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }), L, 172, 34, 600, ink);
