@@ -48,6 +48,7 @@
   --i-hearted:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M12 20.5C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.700-9 11.700z'/></svg>");
   --i-grip:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='9' cy='5' r='1.8'/><circle cx='15' cy='5' r='1.8'/><circle cx='9' cy='12' r='1.8'/><circle cx='15' cy='12' r='1.8'/><circle cx='9' cy='19' r='1.8'/><circle cx='15' cy='19' r='1.8'/></svg>");
   --i-list:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h9M4 18h7M16 12.500v7l5-3.500z'/></svg>");
+  --i-fold:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>");
   --i-chat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v11H11l-5 4v-4H4z'/></svg>");
   --i-people:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2.200.7 3.500 2.500 3.500 5.200'/></svg>");
   --i-send:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z'/></svg>")}
@@ -110,9 +111,16 @@ header .dim{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px}
 .video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);color:var(--text);border-radius:20px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0;display:block}
-.video>#idle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:16px;background:var(--deep);text-align:center}
-#idle svg{width:min(40%,190px);min-width:120px;color:var(--text)}
-#idle b{font-size:1.15rem}
+/* Selama belum ada lagu, panggung menjadi ajakan dan kontrol pemutar disembunyikan. */
+.empty .video{aspect-ratio:auto;background:none;color:inherit}
+.empty #player{position:absolute;inset:0;visibility:hidden}
+.empty #title,.empty #from,.empty .pos,.empty .ctl,.empty .tools:has(#repeat){display:none}
+.video>#idle{display:grid;align-content:center;justify-items:start;gap:10px;height:auto;min-height:min(58vh,430px);padding:28px}
+#idle b{font-size:clamp(2.5rem,6vw,4.4rem);line-height:1;letter-spacing:-.035em;font-weight:800;max-width:8ch}
+#idle p{margin:0 0 10px;max-width:32ch;font-size:1.1rem;font-weight:500}
+#idle button{min-height:50px;padding-inline:22px;border-radius:25px;background:color-mix(in srgb,#fff 34%,var(--room))}
+#idle .main{background:var(--bg);color:var(--room)}
+#startShare{--i:var(--i-link)}
 /* Panggung pemutar memakai warna room. Isinya memakai warna terbalik, jadi keenam warna room tetap terbaca. */
 .deck{--room:var(--hot);position:relative;overflow:hidden;margin-bottom:32px;padding:12px;border-radius:30px;background:var(--hot);color:var(--bg)}
 .deck>*{position:relative}
@@ -201,12 +209,11 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-content:center;font-style:normal;font-weight:750;color:#1c1410}
 #people li{display:flex;gap:12px;align-items:center;min-height:44px;margin-bottom:8px;overflow-wrap:anywhere}
 #people .nm{flex:1;min-width:0;font-weight:600;line-height:1.3}
-#people button{padding:6px 14px;flex:none;font-size:.9rem}
+#people button{flex:none}
 #people .st{display:block;font-size:.85rem;font-weight:400;color:var(--dim)}
 #people .bad{color:var(--hot)}
 .tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:9px;background:var(--hot);color:var(--ink);font-size:.8rem;font-weight:700}
-.check{display:flex;gap:10px;align-items:center;margin-top:4px;min-height:40px;cursor:pointer}
-.check{justify-content:space-between}
+.check{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;min-height:40px;cursor:pointer}
 .check input{-webkit-appearance:none;appearance:none;order:1;flex:none;width:46px;height:28px;margin:0;padding:4px;border-radius:14px;background:var(--line);cursor:pointer;transition:background-color .15s}
 .check input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .15s}
 .check input:checked{background:var(--hot)}
@@ -214,7 +221,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #themes button::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--hot)}
 #themes button{color:var(--text)}
 #themes button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
-#reacts{display:flex;gap:6px;flex-wrap:wrap}
+#reacts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 #reacts button{font-size:1.45rem;line-height:1;padding:0;width:48px;height:48px;border-radius:50%}
 #reacts button:active{transform:scale(1.2)}
 #chat{height:340px;overflow-y:auto;margin-bottom:12px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--deep) 75%,transparent)}
@@ -247,10 +254,25 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #recapPic{display:block;margin:0 auto 14px;max-width:100%;max-height:calc(100dvh - 170px);border-radius:14px}
 #recap .row>*{flex:1}
 #recap form button{width:100%}
-#showRecap{--i:var(--i-list);margin-top:12px}
+#showRecap{--i:var(--i-list)}
+.meta{margin:12px 0}
+.meta button,#people button{padding:6px 14px;font-size:.9rem}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border-radius:14px;background:var(--panel);font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:18px;height:18px;background:var(--dim);-webkit-mask:var(--i-fold) center/contain no-repeat;mask:var(--i-fold) center/contain no-repeat;transition:transform .15s}
+[open]>summary::after{transform:rotate(180deg)}
+details[open]>summary{margin-bottom:8px}
 #recapNow{margin-block:4px 12px}
 .code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 #bar{display:none}
+/* Di komputer, kolom kanan ikut diam saat antrean digulir dan chat mengisi sisa tingginya. */
+@media(min-width:801px){
+  aside{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 96px);min-height:560px;overflow-y:auto;scrollbar-width:thin}
+  aside section{flex:none;margin-bottom:24px}
+  aside section:last-child{flex:1;display:flex;flex-direction:column;min-height:330px;margin:0}
+  #people{max-height:228px;overflow-y:auto;scrollbar-width:thin}
+  aside #chat{flex:1;height:auto;min-height:0}
+}
 @media(max-width:800px){
   #lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(190px,34vh) auto}
   .art{order:-1}
@@ -268,7 +290,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   .deck .rings{right:-150px;bottom:-170px;width:440px;height:440px;margin:0}
   #rejoin,#recapNow{width:calc(100% - 20px)}
   .ctl{margin-bottom:10px}
-  .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
+  #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
   #bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;z-index:2;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--deep)}
@@ -308,6 +330,11 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   [data-tab=chat] #title{font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   [data-tab=chat] #from,[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
+  .video>#idle{min-height:330px;padding:16px}
+  #idle button{padding-inline:17px}
+  [data-tab=chat] .video>#idle{min-height:200px;gap:6px}
+  [data-tab=chat] #idle b{font-size:1.9rem;max-width:none}
+  [data-tab=chat] #idle p{font-size:1rem;margin-bottom:6px}
   [data-tab=chat] .ctl{margin-block:8px 4px}
   [data-tab=chat] #play{width:46px;height:46px}
   [data-tab=chat] #play::before{width:22px;height:22px}
@@ -356,7 +383,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="video"><div id="player"></div>
-        <div id="idle"><svg viewBox="-170 -120 340 240" aria-hidden="true"><circle r="90" fill="var(--hot)"/><path d="M-24-44v88l72-44z" fill="var(--ink)"/><path d="M111-100a150 150 0 0 1 0 200M-111-100a150 150 0 0 0 0 200" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/></svg><b>Mau dengar apa?</b><span class="dim">Cari lagu di antrean untuk mulai.</span></div>
+        <div id="idle"><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div id="title">Belum ada lagu</div>
@@ -419,24 +446,21 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
       <section data-tab="people">
         <h2>Di room ini</h2>
         <ul id="people"></ul>
-        <p class="dim">Kode room: <b class="code"></b></p>
-        <label class="check" id="lockRow" hidden><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
-        <label class="check" id="voteRow" hidden><input type="checkbox" id="useVote" checked> Tamu melewati lagu lewat vote</label>
-        <label class="check" id="fairRow" hidden><input type="checkbox" id="useFair"> Giliran adil: lagu bergantian per orang</label>
-        <label class="check" id="rankRow" hidden><input type="checkbox" id="useRank" checked> Lagu yang disukai naik ke atas</label>
-        <div id="themeRow" hidden>
+        <div class="row tabs meta"><span class="dim grow">Kode room: <b class="code"></b></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
+        <details id="settings" hidden>
+        <summary>Pengaturan room</summary>
+        <label class="check"><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
+        <label class="check"><input type="checkbox" id="useVote" checked> Tamu melewati lagu lewat vote</label>
+        <label class="check"><input type="checkbox" id="useFair"> Giliran adil: lagu bergantian per orang</label>
+        <label class="check"><input type="checkbox" id="useRank" checked> Lagu yang disukai naik ke atas</label>
           <p class="dim" id="themeLabel">Warna room, berlaku untuk semua orang:</p>
           <div class="row tabs tools" id="themes" role="group" aria-labelledby="themeLabel"></div>
-        </div>
-        <button id="showRecap" class="ic" type="button">Lihat rekap sesi</button>
-      </section>
-      <section data-tab="chat">
-        <h2>Reaksi</h2>
-        <div id="reacts"></div>
+        </details>
       </section>
       <section data-tab="chat">
         <h2>Chat</h2>
         <ul id="chat" aria-live="polite"></ul>
+        <div id="reacts" role="group" aria-label="Kirim reaksi"></div>
         <form id="say" class="row"><input class="grow" type="text" id="text" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off"><button class="main ic send">Kirim</button></form>
       </section>
     </aside>
@@ -944,7 +968,7 @@ function elect(){
   const i = S.roster.findIndex(r => r.id === sid), rank = (i < 0 ? S.roster.length : i) + (hiddenPhone() ? S.roster.length : 0);
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
 }
-function showRole(){ $("lockRow").hidden = $("voteRow").hidden = $("fairRow").hidden = $("rankRow").hidden = $("clearAll").hidden = $("themeRow").hidden = !isHost; }
+function showRole(){ $("clearAll").hidden = $("settings").hidden = !isHost; }
 function showStatus(){
   if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
   else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
@@ -1172,6 +1196,8 @@ function render(){
   showTheme();
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
+  $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
+  $("idleText").textContent = can ? "Pilih lagu pertama, lalu dengarkan bersama di waktu yang sama." : "Tunggu sebentar, host akan memilih lagu pertama.";
   const glow = $("glowPic"), pic = item ? "https://i.ytimg.com/vi/" + item.id + "/default.jpg" : "";
   glow.hidden = !item; if (item && glow.getAttribute("src") !== pic) glow.src = pic;
   $("recapNow").hidden = !S.done || !recapData().songs.length;
@@ -1248,6 +1274,8 @@ function drawPeople(list){
 /* Tab hanya tampil di layar kecil. */
 let unread = 0;
 const chatTab = document.querySelector("[data-go=chat]"), small = matchMedia("(max-width:800px)");
+// Di HP, tab Room punya cukup tempat. Di komputer pengaturan dilipat supaya chat tetap terlihat.
+$("settings").open = small.matches;
 function showUnread(){ chatTab.textContent = unread ? "Chat (" + (unread > 99 ? "99+" : unread) + ")" : "Chat"; }
 for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
   $("room").dataset.tab = b.dataset.go;
@@ -1325,6 +1353,8 @@ $("enter").onsubmit = e => {
   setInterval(keepAwake, 1000);
   setInterval(() => bestRtt = Infinity, 60000);
 };
+$("startShare").onclick = () => $("share").click();
+$("startFind").onclick = () => { if (small.matches) document.querySelector("#bar [data-go=queue]").click(); $("link").focus(); };
 $("share").onclick = async () => {
   // Di HP, buka menu Bagikan. Kalau tidak tersedia atau gagal, link disalin.
   if (phone() && navigator.share) {
