@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#12232b">
+<meta name="apple-mobile-web-app-title" content="Dengar Bareng">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Dengar Bareng</title>
 <style>
 :root{--bg:#12232b;--panel:#1a313b;--line:#31505c;--text:#f3eee3;--dim:#a9bdc1;--hot:#ff8a5c;--ink:#1c1410}
@@ -23,7 +28,7 @@ h2{font-size:1.05rem;margin:0 0 10px}
 .dim{color:var(--dim);font-size:.9rem}
 #lobby{max-width:430px;margin:14vh auto;padding:0 20px}
 #lobby label{display:block;margin:24px 0 6px}
-#lobby .main{width:100%;margin-top:14px}
+#lobby .main,#install{width:100%;margin-top:14px}
 #room{max-width:1120px;margin:auto;padding:16px}
 header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 header b{font-size:1.15rem}
@@ -100,6 +105,8 @@ section{margin-bottom:24px}
     <input type="text" id="name" maxlength="24" autocomplete="nickname" required>
     <button class="main" id="go">Buat room</button>
   </form>
+  <button id="install" type="button" hidden>Pasang di layar utama</button>
+  <p class="dim" id="iosHint" hidden>Untuk memasang di layar utama: tekan Bagikan, lalu Tambah ke Layar Utama.</p>
 </main>
 
 <main id="room" data-tab="queue" hidden>
@@ -128,10 +135,10 @@ section{margin-bottom:24px}
       <section data-tab="queue">
         <h2>Antrean</h2>
         <form id="add" class="row">
-          <input class="grow" type="text" id="link" placeholder="Cari judul lagu, atau tempel link YouTube" aria-label="Judul lagu atau link YouTube" autocomplete="off">
+          <input class="grow" type="text" id="link" placeholder="Cari judul, atau tempel link YouTube" aria-label="Judul lagu atau link YouTube" autocomplete="off">
           <button>Cari</button>
         </form>
-        <p class="dim" id="hint" role="status">Ketik judul lalu pilih lagunya. Link YouTube langsung masuk antrean.</p>
+        <p class="dim" id="hint" role="status">Ketik judul lalu pilih lagunya. Link lagu atau playlist YouTube langsung masuk antrean.</p>
         <button id="closeResults" type="button" hidden>Tutup hasil pencarian</button>
         <ul id="results"></ul>
         <div class="row tabs">
@@ -248,6 +255,12 @@ function advance(ended){
   const n = ended && S.repeat === "one" ? S.items[i] : S.items[i + 1] || (S.repeat !== "off" && S.items[0]);
   if (n) { start(n); if (n.k === old && !ended && ready && loaded === old) player.seekTo(0, true); } else { S.playing = false; S.done = true; S.running = false; }
 }
+// Lagu yang sudah lewat tidak dihitung dobel, kecuali antrean sedang diulang.
+const MAX = 200;
+function queued(id){
+  const from = S.repeat !== "off" ? 0 : S.done ? S.items.length : Math.max(0, S.items.findIndex(x => x.k === S.cur));
+  return S.items.slice(from).some(x => x.id === id);
+}
 function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
@@ -270,11 +283,25 @@ function command(c, who, trusted, id = sid){
   // Selama mode vote aktif, tamu tidak bisa melewati lagu dengan cara lain.
   if (!trusted && voting() && (c.t === "next" || c.t === "pick" || (c.t === "remove" && c.k === S.cur))) return;
   if (c.t === "add") {
-    if (!/^[\w-]{11}$/.test(c.id) || S.items.length >= 200) return;
+    if (!/^[\w-]{11}$/.test(c.id) || S.items.length >= MAX) return;
+    // Dua orang bisa memilih lagu yang sama hampir bersamaan.
+    if (!c.again && queued(c.id)) { note("Lagu dari " + who + " tidak ditambahkan karena sudah ada di antrean: " + S.items.find(x => x.id === c.id).title); return; }
     const item = { k: rid(8), id: c.id, title: "Video " + c.id, by: who };
     S.items.push(item);
     if (!S.cur || S.done) start(item);
     fetchTitle(item).then(() => note(who + " menambahkan " + item.title));
+  } else if (c.t === "addMany") {
+    if (!Array.isArray(c.list)) return;
+    const fresh = [], ids = new Set();
+    for (const x of c.list) {
+      if (S.items.length + fresh.length >= MAX) break;
+      if (!x || !/^[\w-]{11}$/.test(x.id) || ids.has(x.id) || queued(x.id)) continue;
+      ids.add(x.id); fresh.push({ k: rid(8), id: x.id, title: String(x.title || "Video " + x.id).slice(0, 200), by: who });
+    }
+    if (!fresh.length) return;
+    S.items.push(...fresh);
+    if (!S.cur || S.done) start(fresh[0]);
+    note(who + " menambahkan " + fresh.length + " lagu dari playlist");
   } else if (c.t === "remove") {
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
@@ -325,6 +352,8 @@ function note(text){ if (isHost) record("", text); }
 function showLog(){
   for (const m of S.log) if (!shown.has(m.k)) { shown.add(m.k); if (m.who) showChat(m); else showNote(m); }
 }
+// Antrean bisa panjang, jadi daftar lagunya hanya dikirim saat berubah dan tiap 10 detik. Siaran lain cukup membawa nomor versinya (rev).
+let sentItems = "", lastFull = 0, lastNeed = 0;
 function publish(measure = true){
   if (!isHost) return;
   if (measure && ready && loaded === S.cur && S.cur) {
@@ -334,8 +363,11 @@ function publish(measure = true){
   S.at = Date.now();
   S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
   S.roster = [...guests].map(([id, g]) => ({ id, name: g.name })); S.hostName = me;
+  const list = JSON.stringify(S.items);
+  if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
   store.set("host", { code, S });
-  send({ t: "state", S });
+  if (Date.now() - lastFull > 10000) { lastFull = Date.now(); send({ t: "state", S }); }
+  else send({ t: "state", S: { ...S, items: undefined } });
   render(); follow();
 }
 function act(c){
@@ -408,20 +440,30 @@ function fromGuest(id, name, m){
   let g = guests.get(id);
   if (!g) {
     if (guests.size >= 20) return;
-    guests.set(id, g = { name }); g.last = Date.now(); publish(); note(name + " bergabung");
+    guests.set(id, g = { name }); g.last = Date.now(); lastFull = 0; publish(); note(name + " bergabung");
   }
   g.last = Date.now();
-  if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
+  if (m.t === "need") { lastFull = 0; publish(); }
+  else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
   else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false, id); }
 }
 function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); countVotes(); } }
 function fromHost(from, m){
   if (m.t === "state") {
-    if (!m.S || !Array.isArray(m.S.items) || !Array.isArray(m.S.roster) || !Number.isInteger(m.S.term)) return;
+    if (!m.S || !Array.isArray(m.S.roster) || !Number.isInteger(m.S.term)) return;
     const newer = m.S.term > S.term || (m.S.term === S.term && from !== S.host && (!S.host || from < S.host));
     // Host lama yang kembali diberi tahu bahwa room sudah punya host baru.
-    if (isHost && !newer) { if (Date.now() - lastAssert > 500) { lastAssert = Date.now(); publish(); } return; }
+    if (isHost && !newer) { if (Date.now() - lastAssert > 500) { lastAssert = Date.now(); lastFull = 0; publish(); } return; }
+    if (!Array.isArray(m.S.items)) {
+      if (!m.S.rev || m.S.rev !== S.rev) {
+        // Daftar versi ini belum sampai ke sini, jadi minta ke host.
+        if (from === S.host) lastHost = Date.now();
+        if (!isHost && Date.now() - lastNeed > 1000) { lastNeed = Date.now(); transmit({ t: "need" }); }
+        return;
+      }
+      m.S.items = S.items;
+    }
     if (newer || (from === S.host && m.S.term === S.term && m.S.at >= S.at)) accept(from, m.S);
     if (from === S.host) lastHost = Date.now();
     showStatus(); return;
@@ -448,7 +490,7 @@ function accept(from, next){
   resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], votes: Array.isArray(next.votes) ? next.votes : [], host: from };
   // Yang baru masuk tidak melihat chat sebelum ia datang.
   if (first) for (const m of S.log) shown.add(m.k); else showLog();
-  if (moved) for (const [i, o] of outbox) if (o.c.t !== "add" && o.c.t !== "chat") outbox.delete(i);
+  if (moved) for (const [i, o] of outbox) if (!["add", "addMany", "chat"].includes(o.c.t)) outbox.delete(i);
   // Jam tiap perangkat berbeda, jadi selisihnya diukur ulang terhadap host baru.
   if (moved) { bestRtt = Infinity; lastSeek = Date.now(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 250); }
   render(); follow();
@@ -468,7 +510,7 @@ function promote(handed = false){
   const resumed = resuming, old = S.hostName, oldId = S.host, now = Date.now();
   S.pos = target(); offset = 0; resuming = false; isHost = true;
   localPaused = false; $("rejoin").hidden = true;
-  S.term++; S.host = sid; guests.clear();
+  S.term++; S.host = sid; guests.clear(); lastFull = 0;
   if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now });
   if (handed) guests.set(oldId, { name: old, last: now });
   for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
@@ -478,7 +520,7 @@ function promote(handed = false){
   if (S.playing && ready && loaded === S.cur && player.getPlayerState() === 0) { advance(true); publish(false); } else publish();
   for (const x of S.items) if (x.title === "Video " + x.id) fetchTitle(x);
   const waiting = [...outbox.values()]; outbox.clear();
-  for (const o of waiting) if (o.c.t === "add" || o.c.t === "chat") command(o.c, me, true);
+  for (const o of waiting) if (["add", "addMany", "chat"].includes(o.c.t)) command(o.c, me, true);
   if (!resumed) { note(handed ? old + " menyerahkan host ke " + me + "." : old + " terputus. " + me + " sekarang jadi host."); toast("Kamu sekarang jadi host."); }
   countVotes(); showStatus();
 }
@@ -591,6 +633,19 @@ function failed(){
   publish(false);
 }
 
+// Layar dijaga tetap menyala hanya selama lagu diputar. Browser melepasnya sendiri saat tab disembunyikan.
+let wake = null, wakeBusy = false, wakeRetry = 0;
+async function keepAwake(){
+  const want = S.playing && !!S.cur && !localPaused && !document.hidden;
+  if (!navigator.wakeLock || wakeBusy || want === !!wake || Date.now() < wakeRetry) return;
+  wakeBusy = true;
+  try {
+    if (want) { const w = await navigator.wakeLock.request("screen"); wake = w; w.addEventListener("release", () => { if (wake === w) wake = null; }); }
+    else { const w = wake; wake = null; await w.release(); }
+  } catch { wakeRetry = Date.now() + 10000; }
+  wakeBusy = false;
+}
+
 /* ---------- Tampilan ---------- */
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 let drawn = "";
@@ -686,6 +741,11 @@ if (!hosted) {
   $("intro").textContent = "Ini hanya pratinjau. Pasang file ini di GitHub Pages, lalu buka dari alamat situsnya untuk membuat room.";
   $("go").disabled = $("name").disabled = true;
 }
+let installer = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; $("install").hidden = false; });
+addEventListener("appinstalled", () => { installer = null; $("install").hidden = true; });
+$("install").onclick = () => { if (installer) installer.prompt(); installer = null; $("install").hidden = true; };
+$("iosHint").hidden = !/iPhone|iPad|iPod/.test(navigator.userAgent) || !!navigator.standalone;
 $("enter").onsubmit = e => {
   e.preventDefault();
   if (!hosted) return;
@@ -697,6 +757,7 @@ $("enter").onsubmit = e => {
   render(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
   setInterval(beat, 2000);
+  setInterval(keepAwake, 1000);
   setInterval(() => bestRtt = Infinity, 60000);
 };
 $("share").onclick = async () => {
@@ -778,10 +839,19 @@ function star(x){
   b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", (on ? "Hapus dari favorit: " : "Simpan ke favorit: ") + x.title);
   b.onclick = () => toggleFav(x); return b;
 }
-function queueSong(x){
+function canAdd(){
   if (!isHost && !S.open) { toast("Host sedang mengunci antrean."); return false; }
   if (!isHost && !(online() && hostAlive())) { toast("Belum tersambung ke host."); return false; }
-  act({ t: "add", id: x.id }); toast("Ditambahkan: " + x.title); return true;
+  if (S.items.length >= MAX) { toast("Antrean penuh (" + MAX + " lagu). Hapus beberapa lagu dulu."); return false; }
+  return true;
+}
+// Termasuk lagu yang baru dikirim tapi belum dikonfirmasi host.
+const isDouble = id => queued(id) || [...outbox.values()].some(o => (o.c.t === "add" && o.c.id === id) || (o.c.t === "addMany" && o.c.list.some(x => x.id === id)));
+function queueSong(x){
+  if (!canAdd()) return false;
+  const again = isDouble(x.id), old = S.items.find(y => y.id === x.id), title = x.title || (old && old.title);
+  if (again && !confirm((title ? "\"" + title + "\"" : "Lagu ini") + " sudah ada di antrean. Tambahkan lagi?")) return false;
+  act({ t: "add", id: x.id, again }); toast(title ? "Ditambahkan: " + title : "Lagu ditambahkan."); return true;
 }
 function renderLib(){
   const fav = tab === "favorites", list = songs(tab);
@@ -810,15 +880,58 @@ let searchNo = 0;
 function closeResults(){ searchNo++; $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = HINT; }
 $("closeResults").onclick = closeResults;
 const plain = s => new DOMParser().parseFromString(String(s), "text/html").body.textContent;
+async function api(path, params){
+  const r = await fetch("https://www.googleapis.com/youtube/v3/" + path + "?" + new URLSearchParams({ ...params, key: YT_KEY })), d = await r.json();
+  if (!r.ok) throw new Error(((d.error && d.error.errors || [])[0] || {}).reason || "http" + r.status);
+  return d;
+}
+function playlistId(s){
+  try {
+    const u = new URL(/^https?:/.test(s) ? s : "https://" + s), id = u.searchParams.get("list") || "";
+    return /(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname) && /^[\w-]{2,}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+async function importList(list){
+  if (!canAdd()) return;
+  closeResults(); $("link").value = "";
+  const no = searchNo, space = MAX - S.items.length, fresh = [], taken = new Set();
+  let page = "", dup = 0, bad = 0, more = false;
+  $("hint").textContent = "Mengambil playlist…";
+  try {
+    for (let n = 0; n < 10; n++) {
+      const d = await api("playlistItems", { part: "contentDetails", maxResults: "50", playlistId: list, ...(page && { pageToken: page }) });
+      const ids = (d.items || []).map(x => x.contentDetails && x.contentDetails.videoId).filter(id => /^[\w-]{11}$/.test(id || ""));
+      // Video yang dihapus, privat, atau dilarang diputar di luar YouTube tidak ikut dimasukkan.
+      const v = ids.length ? await api("videos", { part: "snippet,status", maxResults: "50", id: [...new Set(ids)].join(",") }) : {};
+      if (no !== searchNo) return;
+      const ok = new Map((v.items || []).filter(x => x.status && x.status.embeddable && x.snippet.liveBroadcastContent !== "upcoming").map(x => [x.id, x.snippet.title]));
+      for (const id of ids) {
+        if (!ok.has(id)) bad++;
+        else if (taken.has(id) || isDouble(id)) dup++;
+        else if (fresh.length >= space) more = true;
+        else { taken.add(id); fresh.push({ id, title: ok.get(id) }); }
+      }
+      page = d.nextPageToken;
+      if (!page) break;
+      if (fresh.length >= space || n === 9) { more = true; break; }
+    }
+  } catch (e) {
+    if (no === searchNo) $("hint").textContent = /quota|rateLimit/i.test(e.message) ? "Kuota YouTube hari ini habis. Kamu masih bisa menempel link lagu satu per satu."
+      : /NotFound|NotAccessible|Forbidden/i.test(e.message) ? "Playlist tidak ditemukan atau bersifat pribadi." : "Playlist gagal diambil. Coba lagi.";
+    return;
+  }
+  if (!canAdd()) { $("hint").textContent = HINT; return; }
+  if (fresh.length) act({ t: "addMany", list: fresh });
+  $("hint").textContent = [fresh.length ? fresh.length + " lagu dari playlist ditambahkan." : "Tidak ada lagu baru yang bisa ditambahkan.",
+    dup && dup + " dilewati karena sudah ada.", bad && bad + " tidak bisa diputar di sini.", more && "Sisanya tidak dimasukkan karena antrean maksimal " + MAX + " lagu."].filter(Boolean).join(" ");
+}
 async function search(q){
   const no = ++searchNo, k = q.toLowerCase();
   $("results").replaceChildren(); $("closeResults").hidden = true; $("hint").textContent = "Mencari…";
   try {
     // Hasil disimpan sementara supaya pencarian yang sama tidak memakan kuota lagi.
     if (!found.has(k)) {
-      const r = await fetch("https://www.googleapis.com/youtube/v3/search?" + new URLSearchParams({ part: "snippet", type: "video", videoEmbeddable: "true", videoSyndicated: "true", maxResults: "8", q, key: YT_KEY }));
-      const d = await r.json();
-      if (!r.ok) throw new Error(((d.error && d.error.errors || [])[0] || {}).reason || "http" + r.status);
+      const d = await api("search", { part: "snippet", type: "video", videoEmbeddable: "true", videoSyndicated: "true", maxResults: "8", q });
       found.set(k, (d.items || []).filter(x => x.id && /^[\w-]{11}$/.test(x.id.videoId)).map(x => ({ id: x.id.videoId, title: plain(x.snippet.title), by: plain(x.snippet.channelTitle) })));
     }
   } catch (e) {
@@ -843,8 +956,11 @@ async function search(q){
 $("add").onsubmit = e => {
   e.preventDefault();
   const v = $("link").value.trim(); if (!v) return;
-  const id = videoId(v);
-  if (id) { act({ t: "add", id }); $("link").value = ""; closeResults(); }
+  const id = videoId(v), list = playlistId(v), mix = /^RD/.test(list || "");
+  // Mix dibuat YouTube khusus untuk tiap orang, jadi isinya tidak bisa diambil.
+  if (list && !mix && YT_KEY && (!id || confirm("Link ini bagian dari sebuah playlist. Masukkan semua lagunya?\n\nPilih Batal untuk menambahkan lagu ini saja."))) importList(list);
+  else if (id) { if (queueSong({ id })) { $("link").value = ""; closeResults(); } }
+  else if (mix) toast("Mix YouTube tidak bisa diimpor. Pakai link playlist biasa.");
   else if (/^https?:|youtu\.?be/.test(v)) toast("Link itu bukan link video YouTube.");
   else if (YT_KEY) search(v);
   else window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(v), "_blank", "noopener");
