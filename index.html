@@ -67,8 +67,8 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Figtree,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid transparent;border-radius:22px;padding:9px 16px;cursor:pointer;min-height:44px;font-weight:600;transition:background-color .15s,border-color .15s,scale .16s cubic-bezier(.2,.8,.2,1)}
-button:active:not(:disabled){scale:.96;transition-duration:.15s,.15s,.05s}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid transparent;border-radius:22px;padding:9px 16px;cursor:pointer;min-height:44px;font-weight:600;transition:background-color .28s ease,border-color .28s ease,scale .32s cubic-bezier(.3,.1,.2,1)}
+button:active:not(:disabled){scale:.96;transition-duration:.28s,.28s,.1s}
 button.pick:active:not(:disabled){scale:.99}
 button:hover:not(:disabled){border-color:var(--hot)}
 button:disabled{opacity:.42;cursor:default}
@@ -112,11 +112,11 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 #dancers svg{display:block;width:100%;overflow:visible}
 #dancers .pet:nth-child(n+4) .nt{display:none}
 /* Isi halaman masuk muncul berurutan. Hanya transform dan opacity yang dianimasikan, supaya ringan di HP. */
-.enter>:not(h1){animation:up .55s cubic-bezier(.2,.8,.2,1) backwards}
-.enter>:nth-child(2){animation-delay:.22s}.enter>:nth-child(3){animation-delay:.32s}.enter>:nth-child(n+4){animation-delay:.42s}
+.enter>:not(h1){animation:up 1.1s cubic-bezier(.3,.1,.2,1) backwards}
+.enter>:nth-child(2){animation-delay:.45s}.enter>:nth-child(3){animation-delay:.62s}.enter>:nth-child(n+4){animation-delay:.79s}
 @keyframes up{from{opacity:0;transform:translateY(18px)}}
-#dancers .pet{transform-origin:50% 100%;animation:arrive .6s cubic-bezier(.34,1.56,.64,1) backwards}
-#dancers .pet:nth-child(4){animation-delay:.25s}#dancers .pet:nth-child(3){animation-delay:.4s}#dancers .pet:nth-child(5){animation-delay:.48s}#dancers .pet:nth-child(1){animation-delay:.6s}#dancers .pet:nth-child(2){animation-delay:.68s}
+#dancers .pet{transform-origin:50% 100%;animation:arrive 1.1s cubic-bezier(.3,1.2,.5,1) backwards}
+#dancers .pet:nth-child(4){animation-delay:.4s}#dancers .pet:nth-child(3){animation-delay:.65s}#dancers .pet:nth-child(5){animation-delay:.8s}#dancers .pet:nth-child(1){animation-delay:1s}#dancers .pet:nth-child(2){animation-delay:1.15s}
 @keyframes arrive{from{opacity:0;transform:translateY(24%) scale(.6)}}
 /* Kata dan huruf yang muncul satu per satu. */
 .word{display:inline-block;max-width:100%;white-space:nowrap}.word.long{white-space:normal}
@@ -135,7 +135,7 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 /* Cahaya dari gambar lagu di sekeliling kartu pemutar. Letaknya di belakang kartu, jadi tidak pernah menutupi video.
    Di tema gelap, filter lum membuat bagian hitam pada gambar menjadi transparan. Jangan pakai mix-blend-mode, karena digambar ulang terus dan berat di HP. */
 .lit{position:relative;display:flow-root}
-#aura{position:absolute;inset:0 0 32px;z-index:-1;pointer-events:none;border-radius:30px;box-shadow:0 0 54px color-mix(in srgb,var(--hot) 34%,transparent);opacity:.4;transition:opacity .9s ease}
+#aura{position:absolute;inset:0 0 32px;z-index:-1;pointer-events:none;border-radius:30px;box-shadow:0 0 54px color-mix(in srgb,var(--hot) 34%,transparent);opacity:.4;transition:opacity 1.5s ease}
 .playing #aura{opacity:1}
 #aura svg{position:absolute}
 #aura img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;border-radius:30px;filter:var(--shine,url(#lum) saturate(2) brightness(1.5)) blur(23px);opacity:var(--near,.8)}
@@ -151,7 +151,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);color:var(--text);border-radius:20px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0;display:block}
 /* Sampul lagu selama pemutar dimuat. Letaknya di belakang pemutar, jadi tidak pernah menutupinya. */
-.video iframe{position:relative;transition:opacity .4s ease}
+.video iframe{position:relative;transition:opacity .8s ease}
 #room:not(.live) .video iframe{opacity:0}
 #cover{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--hot) 22%,#12181b);color:#fff;font-weight:600}
 .live #cover{display:none}
@@ -330,7 +330,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--dim)}
 .grip{flex:none;display:grid;place-content:center;width:30px;height:44px;margin-left:-4px;color:var(--dim);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--i:var(--i-grip)}
 .grip:hover{color:var(--text)}
 .grip.off{opacity:.3;cursor:default;touch-action:auto}
-.sorting #queue li{transition:transform .15s}
+.sorting #queue li{transition:transform .28s cubic-bezier(.3,.1,.2,1)}
 .sorting #queue li.held{transition:none;position:relative;z-index:1;background:var(--line);box-shadow:0 10px 28px rgba(0,0,0,.45)}
 .sorting,.sorting *{cursor:grabbing!important}
 #msg button{flex:none;min-height:40px;margin:-6px -12px -6px 0;padding:6px 16px;background:var(--bg);color:var(--text)}
@@ -423,8 +423,8 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #people .bad{color:var(--tint)}
 .tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:9px;background:var(--alt);color:var(--onalt);font-size:.8rem;font-weight:700}
 .check{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;min-height:40px;cursor:pointer}
-.check input{-webkit-appearance:none;appearance:none;order:1;flex:none;width:46px;height:28px;margin:0;padding:4px;border-radius:14px;background:var(--line);cursor:pointer;transition:background-color .15s}
-.check input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .15s}
+.check input{-webkit-appearance:none;appearance:none;order:1;flex:none;width:46px;height:28px;margin:0;padding:4px;border-radius:14px;background:var(--line);cursor:pointer;transition:background-color .3s ease}
+.check input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .3s cubic-bezier(.3,.1,.2,1)}
 .check input:checked{background:var(--alt)}
 .check input:checked::before{background:var(--onalt);transform:translateX(18px)}
 #themes button::before{content:"";width:18px;height:18px;border-radius:50%;background:linear-gradient(90deg,var(--hot) 50%,var(--alt) 50%)}
@@ -484,12 +484,13 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #qr,#recap,#petBox,#memoBox{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
 #qr::backdrop,#recap::backdrop,#petBox::backdrop,#memoBox::backdrop{background:rgba(0,0,0,.7)}
 /* Dialog masuk pelan dan keluar cepat. Browser lama langsung menampilkannya tanpa animasi. */
-dialog,dialog::backdrop{transition:opacity .16s ease-in,transform .16s ease-in,overlay .16s allow-discrete,display .16s allow-discrete}
-dialog[open],dialog[open]::backdrop{transition-duration:.26s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+dialog,dialog::backdrop{transition:opacity .32s ease,transform .32s ease,overlay .32s allow-discrete,display .32s allow-discrete}
+dialog[open],dialog[open]::backdrop{transition-duration:.55s;transition-timing-function:cubic-bezier(.3,.1,.2,1)}
 dialog:not([open]){opacity:0;transform:translateY(8px) scale(.98)}
 dialog:not([open])::backdrop{opacity:0}
 @starting-style{dialog[open]{opacity:0;transform:translateY(22px) scale(.96)}dialog[open]::backdrop{opacity:0}}
-#msg{animation:toast .28s cubic-bezier(.2,.8,.2,1)}
+#msg{animation:toast .6s cubic-bezier(.3,.1,.2,1);transition:opacity .4s ease,display .4s allow-discrete}
+#msg[hidden]{opacity:0;pointer-events:none}
 @keyframes toast{from{opacity:0;transform:translate(-50%,16px)}}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
@@ -504,7 +505,7 @@ dialog:not([open])::backdrop{opacity:0}
 .meta button,#people button{padding:6px 14px;font-size:.9rem}
 summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border-radius:14px;background:var(--panel);font-weight:600;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";width:18px;height:18px;background:var(--dim);-webkit-mask:var(--i-fold) center/contain no-repeat;mask:var(--i-fold) center/contain no-repeat;transition:transform .15s}
+summary::after{content:"";width:18px;height:18px;background:var(--dim);-webkit-mask:var(--i-fold) center/contain no-repeat;mask:var(--i-fold) center/contain no-repeat;transition:transform .3s ease}
 [open]>summary::after{transform:rotate(180deg)}
 details[open]>summary{margin-bottom:8px}
 #recapNow{margin-block:4px 12px}
@@ -531,6 +532,8 @@ details[open]>summary{margin-bottom:8px}
   #queue .acts .ic::before{width:17px;height:17px}
 }
 @media(max-width:800px){
+  /* Isi tab yang sedang bergeser masuk tidak boleh membuat halaman ikut bergeser ke samping. */
+  #room{overflow-x:clip}
   #lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(190px,34vh) auto}
   .art{order:-1}
   #dancers{grid-template-columns:2fr 2fr 2.5fr 2fr 2fr;align-items:end;width:min(94%,82vh);padding-bottom:10px}
@@ -1326,7 +1329,7 @@ function loadPlayer(){
     player = new YT.Player("player", {
       width: "100%", height: "100%",
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
-      events: { onReady(){ ready = true; $("room").classList.add("live"); player.setVolume(+$("vol").value); follow(); }, onStateChange: changed, onError: failed }
+      events: { onReady(){ ready = true; $("room").classList.add("live"); clearVeil(); player.setVolume(+$("vol").value); follow(); }, onStateChange: changed, onError: failed }
     });
   };
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
@@ -1753,7 +1756,7 @@ function showSuggest(can, rest){
 }
 $("otherPicks").onclick = () => { for (const p of picks) passed.add(p.id); picks = []; render(); };
 /* Pergantian lagu. Teks yang asli langsung berubah, yang memudar hanya salinan teks lama. Pemutar YouTube tidak boleh ditutupi, jadi tidak ikut dianimasikan. */
-const calm = matchMedia("(prefers-reduced-motion:reduce)"), EASE = "cubic-bezier(.2,.8,.2,1)";
+const calm = matchMedia("(prefers-reduced-motion:reduce)"), EASE = "cubic-bezier(.3,.1,.2,1)";
 // Kata muncul satu per satu. Setelah selesai teksnya kembali utuh, jadi pembaca layar dan salin teks tidak terganggu.
 function rise(e, wait = 0, letters){
   clearTimeout(e.whole);
@@ -1766,9 +1769,9 @@ function rise(e, wait = 0, letters){
     if (letters) { s.append(...[...w].map(c => el("i", "", c))); units.push(...s.children); } else { s.textContent = w; units.push(s); }
     return s;
   }));
-  const step = Math.min(letters ? 32 : 50, 420 / units.length);
-  units.forEach((u, i) => u.animate([{ opacity: 0, transform: "translateY(.65em) rotate(" + (letters ? 8 : 3) + "deg)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: wait + i * step, easing: letters ? "cubic-bezier(.34,1.56,.64,1)" : EASE, fill: "backwards" }));
-  e.whole = setTimeout(() => { if (e.querySelector(".word")) e.textContent = e.textContent; }, wait + step * units.length + 560);
+  const step = Math.min(letters ? 60 : 110, 950 / units.length);
+  units.forEach((u, i) => u.animate([{ opacity: 0, transform: "translateY(.65em) rotate(" + (letters ? 8 : 3) + "deg)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: wait + i * step, easing: EASE, fill: "backwards" }));
+  e.whole = setTimeout(() => { if (e.querySelector(".word")) e.textContent = e.textContent; }, wait + step * units.length + 940);
 }
 // Menggeser baris antrean dari letak lamanya. Dibaca sekaligus sebelum digambar ulang, supaya tidak tersendat.
 let dropped = false;
@@ -1780,11 +1783,13 @@ function rowsMove(){
     const rows = [...box.children].slice(0, 60), top = rows.map(li => li.offsetTop); let fresh = 0;
     rows.forEach((li, i) => {
       const old = was.get(li.dataset.k);
-      if (old === undefined) { if (fresh < 8) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(14px)" }, {}], { duration: calm.matches ? 150 : 320, delay: calm.matches ? 0 : fresh++ * 40, easing: EASE, fill: "backwards" }); }
-      else if (old !== top[i] && !calm.matches) li.animate([{ transform: "translateY(" + (old - top[i]) + "px)" }, { transform: "none" }], { duration: 340, easing: EASE });
+      if (old === undefined) { if (fresh < 8) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(14px)" }, {}], { duration: calm.matches ? 150 : 650, delay: calm.matches ? 0 : fresh++ * 80, easing: EASE, fill: "backwards" }); }
+      else if (old !== top[i] && !calm.matches) li.animate([{ transform: "translateY(" + (old - top[i]) + "px)" }, { transform: "none" }], { duration: 700, easing: EASE });
     });
   };
 }
+// Kalau pemutar sudah siap sebelum transisi selesai, lapisannya segera pergi supaya tidak menutupi video.
+function clearVeil(){ const v = $("veil"); if (v) v.animate([{}, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish = () => v.remove(); }
 // Pindah dari halaman masuk ke room: bidang warna mengecil menjadi kartu pemutar, dan pet pilihan ikut pindah ke tempatnya.
 function leaveLobby(){
   const art = document.querySelector(".art").getBoundingClientRect(), star = $("dancers").children[3], from = star && star.getBoundingClientRect();
@@ -1797,18 +1802,19 @@ function leaveLobby(){
     const place = (e, r) => { e.style.left = r.left + "px"; e.style.top = r.top + "px"; e.style.width = r.width + "px"; e.style.height = r.height + "px"; };
     const fly = (a, b, sy) => "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px) scale(" + a.width / b.width + "," + (sy || a.height / b.height) + ")";
     place(sheet, deck);
-    sheet.animate([{ transform: fly(art, deck), opacity: 1 }, { transform: "none", opacity: 1, offset: .68 }, { transform: "none", opacity: 0 }], { duration: 760, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" });
+    const glide = "cubic-bezier(.45,0,.15,1)", time = { duration: 1700, fill: "forwards" };
+    sheet.animate([{ transform: fly(art, deck), opacity: 1, easing: glide }, { transform: "none", opacity: 1, offset: .62, easing: "ease-in-out" }, { transform: "none", opacity: 0 }], time);
     if (star) {
       const pal = el("div", "pet dance"), to = home && home.getBoundingClientRect(); pal.innerHTML = star.innerHTML; pal.dataset.move = 1; veil.append(pal);
       const end = to && to.width ? to : { left: deck.right - from.width / 2 - 28, top: deck.bottom - from.height / 2 - 28, width: from.width / 2, height: from.height / 2 };
       place(pal, end);
-      pal.animate([{ transform: fly(from, end, from.width / end.width), opacity: 1 }, { transform: "none", opacity: 1, offset: .75 }, { transform: "none", opacity: 0 }], { duration: 760, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" });
+      pal.animate([{ transform: fly(from, end, from.width / end.width), opacity: 1, easing: glide }, { transform: "none", opacity: 1, offset: .68, easing: "ease-in-out" }, { transform: "none", opacity: 0 }], time);
     }
-    document.body.append(veil); setTimeout(() => veil.remove(), 780);
+    document.body.append(veil); setTimeout(() => veil.remove(), 1720);
     // Kartu baru terlihat saat bidang warnanya sudah sampai. Pemutar belum ada pada saat ini.
-    document.querySelector(".lit").animate([{ opacity: 0 }, {}], { duration: 180, delay: 300, fill: "backwards" });
+    document.querySelector(".lit").animate([{ opacity: 0 }, {}], { duration: 220, delay: 820, fill: "backwards" });
     const parts = [document.querySelector("#room header"), ...document.querySelectorAll("#room .grid>div>:not(.lit),#room aside>section"), $("bar")].filter(e => e.offsetHeight);
-    parts.forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(20px)" }, {}], { duration: 480, delay: 180 + Math.min(i, 6) * 60, easing: EASE, fill: "backwards" }));
+    parts.forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(20px)" }, {}], { duration: 900, delay: 600 + Math.min(i, 6) * 110, easing: EASE, fill: "backwards" }));
   };
 }
 let onStage, grow;
@@ -1820,12 +1826,12 @@ function leaveSong(had){
   return () => {
     if (grow) grow.cancel();
     const now = box.offsetHeight;
-    if (had) { box.append(old); old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: move(-18) }], { duration: 220, easing: "ease-in", fill: "forwards" }).onfinish = () => old.remove(); }
-    if (h && now !== h && !calm.matches) grow = box.animate([{ height: h + "px", overflow: "hidden" }, { height: now + "px", overflow: "hidden" }], { duration: 420, easing: EASE });
-    rise($("title"), had ? 140 : 0);
+    if (had) { box.append(old); old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: move(-18) }], { duration: 420, easing: "ease-in-out", fill: "forwards" }).onfinish = () => old.remove(); }
+    if (h && now !== h && !calm.matches) grow = box.animate([{ height: h + "px", overflow: "hidden" }, { height: now + "px", overflow: "hidden" }], { duration: 800, easing: EASE });
+    rise($("title"), had ? 320 : 0);
     [$("from"), $("memo")].forEach((e, i) => {
       for (const a of e.getAnimations()) a.cancel();
-      e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 460, delay: (had ? 260 : 120) + i * 70, easing: EASE, fill: "backwards" });
+      e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 900, delay: (had ? 620 : 300) + i * 130, easing: EASE, fill: "backwards" });
     });
   };
 }
@@ -1837,8 +1843,8 @@ function showGlow(glow, pic, soft){
   glow.style.opacity = "0";
   glow.onload = glow.onerror = () => {
     glow.onload = glow.onerror = null; glow.style.opacity = "";
-    glow.animate([{ opacity: 0 }, {}], { duration: 900, easing: "ease" });
-    old.animate([{}, { opacity: 0 }], { duration: 900, easing: "ease", fill: "forwards" }).onfinish = () => old.remove();
+    glow.animate([{ opacity: 0 }, {}], { duration: 1500, easing: "ease-in-out" });
+    old.animate([{}, { opacity: 0 }], { duration: 1500, easing: "ease-in-out", fill: "forwards" }).onfinish = () => old.remove();
   };
   glow.src = pic;
 }
@@ -1859,7 +1865,7 @@ function render(){
     glow.hidden = !item;
   }
   $("cover").hidden = !item; if (item && !ready && $("coverPic").getAttribute("src") !== pic) $("coverPic").src = pic;
-  if (!item && last !== "") rise($("idle").firstElementChild, last === undefined ? 420 : 0);
+  if (!item && last !== "") rise($("idle").firstElementChild, last === undefined ? 1150 : 0);
   if (enter) enter();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
@@ -1916,7 +1922,7 @@ function render(){
   settle();
   if (swap) for (const li of $("queue").children) {
     const on = li.dataset.k === item.k;
-    if (on || li.dataset.k === last) { li.animate([{ backgroundColor: on ? "transparent" : "var(--panel)" }, {}], { duration: 500, easing: "ease" }); li.querySelector(".t").animate([{ color: on ? "var(--text)" : "var(--tint)" }, {}], { duration: 500, easing: "ease" }); }
+    if (on || li.dataset.k === last) { li.animate([{ backgroundColor: on ? "transparent" : "var(--panel)" }, {}], { duration: 900, easing: "ease" }); li.querySelector(".t").animate([{ color: on ? "var(--text)" : "var(--tint)" }, {}], { duration: 900, easing: "ease" }); }
   }
   showMenu();
   // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
@@ -1957,8 +1963,8 @@ for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
   $("room").dataset.tab = b.dataset.go;
   // Isi tab masuk dari arah tab yang dipilih. Pemutar tidak ikut bergerak.
   if (way) {
-    for (const s of document.querySelectorAll("#room section[data-tab]")) if (s.offsetHeight) s.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateX(" + (way > 0 ? 14 : -14) + "px)" }, {}], { duration: calm.matches ? 150 : 260, easing: EASE });
-    if (!calm.matches) b.animate([{ transform: "scale(.7)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)", pseudoElement: "::before" });
+    for (const s of document.querySelectorAll("#room section[data-tab]")) if (s.offsetHeight) s.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateX(" + (way > 0 ? 28 : -28) + "px)" }, {}], { duration: calm.matches ? 150 : 550, easing: EASE });
+    if (!calm.matches) b.animate([{ transform: "scale(.7)" }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(.3,1.3,.5,1)", pseudoElement: "::before" });
   }
   for (const x of document.querySelectorAll("#bar button")) x.setAttribute("aria-pressed", x === b);
   if (b === chatTab) { unread = 0; showUnread(); stick = true; $("chat").scrollTop = 1e9; }
@@ -2092,7 +2098,7 @@ function addChat(li){
   // Yang sedang membaca pesan lama tidak ditarik ke bawah.
   if (stick) $("chat").scrollTop = 1e9;
   // Hanya pesan yang baru datang. Riwayat saat masuk room langsung tampil.
-  if (Date.now() - entered > 2500 && $("chat").offsetHeight) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(12px) scale(.97)" }, {}], { duration: calm.matches ? 150 : 280, easing: EASE });
+  if (Date.now() - entered > 2500 && $("chat").offsetHeight) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(12px) scale(.97)" }, {}], { duration: calm.matches ? 150 : 600, easing: EASE });
 }
 function tick(){
   if (!ready || !loaded) { if (!dragging) { $("seek").value = 0; $("t0").textContent = $("t1").textContent = "0:00"; fill($("seek")); } return; }
