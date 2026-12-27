@@ -129,7 +129,54 @@ header .dim{display:block}
 .rings circle:first-child{fill:color-mix(in srgb,#fff 15%,var(--room));stroke:none}
 .playing .rings circle{animation:wave 3.6s ease-in-out infinite}
 .rings circle:nth-child(2){animation-delay:.3s!important}.rings circle:nth-child(3){animation-delay:.6s!important}.rings circle:nth-child(4){animation-delay:.9s!important}
-#song{display:flow-root}
+#song{display:flow-root;position:relative;flex:1;min-width:0}
+/* Pet berdiri di samping judul, tidak pernah di atas video. Gerakannya ada di grup-grup SVG. */
+.stand{display:flex;align-items:flex-end;gap:12px}
+#pet{flex:none;width:112px;padding:0;margin:12px 0 -4px;background:none;border:0;border-radius:24px}
+#pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
+#pet.none{width:auto;margin:0 0 10px;padding:6px 14px;background:var(--panel);font-size:.9rem}
+.empty .stand,[data-tab=chat] #pet{display:none}
+.pet .shut,.pet .zz,.pet .nt{opacity:0}
+.asleep .shut{opacity:1}.asleep .awake{opacity:0}
+.pet g{transform-origin:60px 126px}.pet .mi{transform-origin:0 0}
+.pet .hd{transform-origin:60px 82px}.pet .aL{transform-origin:39px 92px}.pet .aR{transform-origin:81px 92px}.pet .tl{transform-origin:82px 116px}.pet .eL{transform-origin:42px 30px}.pet .eR{transform-origin:78px 30px}
+.pet{--b:.5s}
+.dance .bd{animation:p-sway calc(var(--b)*2) ease-in-out infinite alternate}
+.dance .hd{animation:p-nod var(--b) ease-in-out infinite alternate}
+.dance .aL{animation:p-armL calc(var(--b)*2) ease-in-out infinite alternate}
+.dance .aR{animation:p-armR calc(var(--b)*2) ease-in-out infinite alternate}
+.dance .tl{animation:p-wag var(--b) ease-in-out infinite alternate}
+.dance .eL{animation:p-earL var(--b) ease-in-out infinite alternate}.dance .eR{animation:p-earR var(--b) ease-in-out infinite alternate}
+.dance .awake .ey{transform-origin:60px 52px;animation:p-blink 3.7s linear infinite}
+.dance[data-move="1"] .bd{animation:p-hop var(--b) cubic-bezier(.3,0,.4,1) infinite alternate}
+.dance[data-move="1"] .aL{animation:p-upL var(--b) ease-in-out infinite alternate}.dance[data-move="1"] .aR{animation:p-upR var(--b) ease-in-out infinite alternate}
+.dance[data-move="2"] .bd{animation:p-slide calc(var(--b)*2) ease-in-out infinite alternate}
+.dance[data-move="2"] .hd{animation:p-tilt calc(var(--b)*2) ease-in-out infinite alternate}
+.dance .nt{animation:p-note calc(var(--b)*5) ease-out infinite}.dance .nt+.nt{animation-delay:calc(var(--b)*2.5)}
+.asleep .bd{animation:p-breathe 2.6s ease-in-out infinite alternate}.asleep .hd{transform:rotate(5deg) translateY(3px)}
+.asleep .zz{animation:p-note 3.6s ease-out infinite}.asleep .zz+.zz{animation-delay:1.8s}
+@keyframes p-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes p-nod{from{transform:translateY(-1px)}to{transform:translateY(4px)}}
+@keyframes p-tilt{from{transform:rotate(9deg)}to{transform:rotate(-9deg)}}
+@keyframes p-armL{from{transform:rotate(115deg)}to{transform:rotate(5deg)}}
+@keyframes p-armR{from{transform:rotate(-5deg)}to{transform:rotate(-115deg)}}
+@keyframes p-upL{from{transform:rotate(60deg)}to{transform:rotate(120deg)}}
+@keyframes p-upR{from{transform:rotate(-60deg)}to{transform:rotate(-120deg)}}
+@keyframes p-wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes p-earL{from{transform:rotate(4deg)}to{transform:rotate(-8deg)}}
+@keyframes p-earR{from{transform:rotate(-4deg)}to{transform:rotate(8deg)}}
+@keyframes p-hop{from{transform:scale(1.07,.9)}35%{transform:none}to{transform:translateY(-11px) scale(.97,1.03)}}
+@keyframes p-slide{from{transform:translateX(-7px) skewX(5deg)}to{transform:translateX(7px) skewX(-5deg)}}
+@keyframes p-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes p-breathe{from{transform:none}to{transform:scale(1.025,.965)}}
+@keyframes p-note{0%{opacity:0;transform:translateY(12px)}25%,60%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+#pets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#pets button{flex-direction:column;gap:4px;padding:10px 6px 8px;border-radius:18px;background:var(--hot);color:var(--bg);font-size:.9rem}
+#pets button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}
+#pets svg{width:76%}
+#pets .no{grid-column:1/-1;background:var(--line);color:var(--text)}
+#petBox p{margin:12px 0}
+#petBox form button{width:100%}
 #song .old{position:absolute;inset:0 0 auto;display:flow-root;pointer-events:none}
 :is(#title,.oldTitle){font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
 :is(#from,.oldFrom){margin-block:0 8px;min-height:1.5em}
@@ -276,11 +323,12 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--ink);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin,#recapNow{width:calc(100% - 24px)}
 #rejoin{margin-top:12px}
-#qr,#recap{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
-#qr::backdrop,#recap::backdrop{background:rgba(0,0,0,.7)}
+#qr,#recap,#petBox{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
+#qr::backdrop,#recap::backdrop,#petBox::backdrop{background:rgba(0,0,0,.7)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
 #recap{max-width:440px;padding:18px}
+#petBox{max-width:420px;padding:20px}
 #recapPic{display:block;margin:0 auto 14px;max-width:100%;max-height:calc(100dvh - 170px);border-radius:14px}
 #recap .row>*{flex:1}
 #recap form button{width:100%}
@@ -321,6 +369,8 @@ details[open]>summary{margin-bottom:8px}
   .deck .rings{right:-150px;bottom:-170px;width:440px;height:440px;margin:0}
   #rejoin,#recapNow{width:calc(100% - 20px)}
   .ctl{margin-bottom:10px}
+  .stand{gap:8px}
+  #pet{width:88px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
@@ -380,7 +430,7 @@ details[open]>summary{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
-  .art circle,.playing .eq i,.playing .rings circle{animation:none}.eq i{transform:scaleY(.7)}
+  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz{animation:none!important}.dance .aR{transform:rotate(-105deg)}.eq i{transform:scaleY(.7)}
   #float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
@@ -422,8 +472,11 @@ details[open]>summary{margin-bottom:8px}
         <div id="idle"><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
-      <div id="song"><div id="title">Belum ada lagu</div>
-      <p class="dim" id="from"></p></div>
+      <div class="stand">
+        <div id="song"><div id="title">Belum ada lagu</div>
+        <p class="dim" id="from"></p></div>
+        <button id="pet" type="button" aria-haspopup="dialog"></button>
+      </div>
       <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
       <div class="row pos">
         <span class="time" id="t0">0:00</span>
@@ -527,6 +580,12 @@ details[open]>summary{margin-bottom:8px}
 <dialog id="recap" aria-label="Rekap sesi">
   <canvas id="recapPic" width="1080" height="1350" role="img"></canvas>
   <div class="row"><button id="saveRecap" class="main" type="button">Simpan gambar</button><form method="dialog"><button>Tutup</button></form></div>
+</dialog>
+<dialog id="petBox" aria-labelledby="petTitle">
+  <h2 id="petTitle">Pilih teman joget</h2>
+  <div id="pets" role="group" aria-labelledby="petTitle"></div>
+  <p class="dim">Hanya kamu yang melihat pilihan ini.</p>
+  <form method="dialog"><button class="main">Selesai</button></form>
 </dialog>
 <div id="float" aria-hidden="true"></div>
 <div id="msg" role="alert" hidden></div>
@@ -1236,6 +1295,58 @@ function showMenu(){
     li.classList.toggle("open", on); li.querySelector(".more").setAttribute("aria-expanded", on);
   }
 }
+/* Pet yang berjoget. Digambar sendiri sebagai SVG, dan pilihannya tersimpan di perangkat ini.
+   Suara dari pemutar YouTube tidak bisa dibaca halaman, jadi gerakan dan temponya ditentukan dari ID lagu, bukan dari ketukan aslinya. */
+const INK = "#1d2230", mirror = s => '<g class="mi" transform="translate(120 0) scale(-1 1)">' + s + "</g>", both = s => s + mirror(s);
+const line = (d, c, w) => '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' + (w + 7) + '"/><path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>';
+const CAT = '<path d="M26 44 25 9q1-6 7-2l23 17z" fill="F"/><path d="M32 30 31.500 16l11 9z" fill="#f7a1a8" stroke="none"/>', BUN = '<path d="M34 34C26 10 26-11 37-11S55 8 54 30z" fill="F"/><path d="M39 24C34 8 34-3 38.500-3S47 10 47 24z" fill="#f9b4bd" stroke="none"/>';
+const PETS = {
+  kucing: { name: "Kucing", fur: "#fff1dc", belly: "#fffaf1", hp: "#4fb7c4", back: line("M82 116C104 118 110 100 102 88", "#f0964a", 8), ears: [CAT.replace("F", "#f0964a"), CAT.replace("F", "#6b5650")], mark: '<path d="M24 50C22 30 36 21 50 21c2 12-8 26-26 29z" fill="#f0964a" stroke="none"/><path d="M96 46C96 32 86 23 74 21c0 10 8 22 22 25z" fill="#6b5650" stroke="none"/>', extra: '<path d="M29 62l-9-2M29 67l-9 2M91 62l9-2M91 67l9 2" stroke-width="2"/>', nose: "#e9777f" },
+  anjing: { name: "Anjing", fur: "#e8b27a", belly: "#fff0db", hp: "#e4576b", back: line("M82 114C98 112 104 102 103 92", "#e8b27a", 9), mark: '<path d="M60 24c-9 0-7 22-14 34-3 14 6 20 14 20s17-6 14-20c-7-12-5-34-14-34z" fill="#fff0db" stroke="none"/>', front: both('<path d="M34 23C17 18 8 34 9 52c1 14 15 16 19 4 3-10 9-20 11-30z" fill="#8b5a3c"/>'), nose: INK, big: 1, tongue: 1 },
+  kelinci: { name: "Kelinci", fur: "#ffffff", belly: "#ffe9ec", hp: "#8f7be8", back: '<circle cx="86" cy="112" r="9" fill="#fff"/>', ears: [BUN.replace("F", "#fff"), BUN.replace("F", "#fff")], nose: "#f08a98", teeth: 1 },
+  panda: { name: "Panda", fur: "#ffffff", belly: "#ffffff", limb: "#3a3f52", hp: "#f2b632", ears: Array(2).fill('<circle cx="31" cy="25" r="13" fill="#3a3f52"/>'), mark: both('<ellipse cx="44" cy="53" rx="11" ry="13" transform="rotate(24 44 53)" fill="#3a3f52" stroke="none"/>'), eye: "#fff", nose: INK },
+  pinguin: { name: "Pinguin", fur: "#4b5f8f", belly: "#ffffff", foot: "#f6a03c", hp: "#ef6a6a", mark: '<path d="M60 40c-6-9-29-7-29 13 0 17 14 25 29 25s29-8 29-25c0-20-23-22-29-13z" fill="#fff" stroke="none"/>', beak: 1 },
+  katak: { name: "Katak", fur: "#8bd06a", belly: "#e9f8c9", hp: "#f4f0e6", bumps: 1, eyeY: 24, eyeX: 38, wide: 1 }
+};
+function petSvg(id){
+  const p = PETS[id], limb = p.limb || p.fur, ex = p.eyeX || 45, ey = p.eyeY || 53, c = p.eye || INK, shine = p.eye ? INK : "#fff";
+  const eye = '<circle cx="' + ex + '" cy="' + ey + '" r="5.500" fill="' + c + '" stroke="none"/><circle cx="' + (ex + (p.eye ? 0 : 1.8)) + '" cy="' + (ey - (p.eye ? 0 : 2)) + '" r="' + (p.eye ? 4 : 2) + '" fill="' + shine + '" stroke="none"/>' + (p.eye ? '<circle cx="' + (ex + 1.5) + '" cy="' + (ey - 1.5) + '" r="1.500" fill="#fff" stroke="none"/>' : "");
+  const shut = '<path d="M' + (ex - 6) + " " + ey + 'q6 5 12 0" fill="none" stroke="' + c + '" stroke-width="3"/>';
+  const muzzle = p.beak ? '<path d="M50 60q10-7 20 0-3 9-10 9t-10-9z" fill="#f6a03c" stroke-width="3"/>' : p.wide ? "" : '<ellipse cx="60" cy="' + (p.big ? 58 : 60) + '" rx="' + (p.big ? 6.500 : 4) + '" ry="' + (p.big ? 4.500 : 3) + '" fill="' + p.nose + '" stroke="none"/>';
+  const sing = p.beak ? '<path d="M54 69q6 9 12 0z" fill="#b33c4a" stroke-width="3"/>' : p.wide ? '<path d="M42 58q18 6 36 0-3 17-18 17T42 58z" fill="#b33c4a" stroke-width="3"/><path d="M51 71q9-6 18 0-9 6-18 0z" fill="#f58a95" stroke="none"/>' : '<path d="M52 65q8 3 16 0-1 11-8 11t-8-11z" fill="#b33c4a" stroke-width="3"/>' + (p.teeth ? '<path d="M56 66h8v4h-8z" fill="#fff" stroke="none"/>' : "") + (p.tongue ? '<path d="M56 71h8v6q-4 5-8 0z" fill="#f58a95" stroke-width="2"/>' : "");
+  const rest = p.beak ? "" : p.wide ? '<path d="M44 62q16 9 32 0" fill="none" stroke-width="3"/>' : '<path d="M53 65q3.500 5 7 0 3.500 5 7 0" fill="none" stroke-width="3"/>';
+  const note = (x, y) => '<path class="nt" d="M' + x + " " + y + 'v-13l9-2.500v13" fill="none" stroke-width="3"/>', zz = (x, y, s) => '<path class="zz" d="M' + x + " " + y + "h" + s + "l-" + s + " " + s + "h" + s + '" fill="none" stroke-width="3"/>';
+  const ear = p.ears ? '<g class="eL">' + p.ears[0] + '</g><g class="eR">' + mirror(p.ears[1]) + "</g>" : "";
+  return '<svg viewBox="-2 -14 124 146" aria-hidden="true" stroke="' + INK + '" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">' +
+    both('<ellipse cx="46" cy="123" rx="13" ry="6.500" fill="' + (p.foot || limb) + '"/>') +
+    '<g class="bd">' + (p.back ? '<g class="tl">' + p.back + "</g>" : "") +
+    '<path d="M39 82C31 96 30 122 43 124h34c13-2 12-28 4-42z" fill="' + p.fur + '"/><ellipse cx="60" cy="105" rx="16" ry="16" fill="' + p.belly + '" stroke="none"/>' +
+    '<g class="aL">' + line("M38 92 28 108", limb, 9) + '</g><g class="aR">' + line("M82 92 92 108", limb, 9) + "</g>" +
+    '<g class="hd">' + ear + (p.bumps ? both('<circle cx="38" cy="25" r="14" fill="' + p.fur + '"/>') : "") + '<rect x="21" y="20" width="78" height="62" rx="31" fill="' + p.fur + '"/>' + (p.bumps ? both('<circle cx="38" cy="25" r="10.500" fill="#fff" stroke="none"/>') : "") + (p.mark || "") +
+    line(p.bumps ? "M21 48C19 30 25 16 48 15H72C95 16 101 30 99 48" : "M20 48C18 5 102 5 100 48", p.hp, 4).replace(/<path/g, p.bumps ? '<path visibility="hidden"' : "<path") + both('<rect x="12" y="39" width="14" height="25" rx="7" fill="' + p.hp + '"/>') + (p.front || "") +
+    both('<ellipse cx="34" cy="65" rx="6" ry="3.800" fill="#ff8f9c" fill-opacity=".75" stroke="none"/>') + (p.extra || "") + muzzle +
+    '<g class="awake"><g class="ey">' + both(eye) + "</g>" + sing + '</g><g class="shut">' + both(shut) + rest + "</g></g></g>" +
+    note(6, 20) + note(108, 12) + zz(109, 6, 8) + zz(116, -10, 6) + "</svg>";
+}
+let pet = (() => { try { const p = localStorage.getItem("pet"); return p === "" || PETS[p] ? p : "kucing"; } catch { return "kucing"; } })(), drawnPet;
+const danceOf = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+function showPet(item){
+  const b = $("pet");
+  if (drawnPet !== pet) {
+    drawnPet = pet; b.classList.toggle("none", !pet);
+    if (pet) b.innerHTML = petSvg(pet); else b.textContent = "Pilih pet";
+    b.title = pet ? "Ganti pet" : ""; b.setAttribute("aria-label", pet ? "Pet: " + PETS[pet].name + ". Ganti pet" : "Pilih pet");
+  }
+  b.classList.toggle("pet", !!pet); b.classList.toggle("dance", !!pet && S.playing); b.classList.toggle("asleep", !!pet && !S.playing);
+  if (item) { const n = danceOf(item.id); b.dataset.move = n % 3; b.style.setProperty("--b", (.42 + n % 7 * .025).toFixed(3) + "s"); }
+}
+$("pets").append(...[...Object.keys(PETS), ""].map((id, i) => {
+  const b = el("button", id ? "pet dance" : "no"); b.type = "button"; b.dataset.pet = id;
+  if (id) { b.innerHTML = petSvg(id); b.dataset.move = i % 3; b.append(el("span", "", PETS[id].name)); } else b.textContent = "Tanpa pet";
+  b.onclick = () => { pet = id; try { localStorage.setItem("pet", id); } catch {} markPet(); render(); }; return b;
+}));
+function markPet(){ for (const b of $("pets").children) b.setAttribute("aria-pressed", b.dataset.pet === pet); }
+$("pet").onclick = () => { markPet(); $("petBox").showModal(); };
 /* Saran lagu dari favorit dan riwayat di perangkat ini. Tiap orang melihat sarannya sendiri, dan tidak memakai kuota pencarian YouTube. */
 const PICKS = 3;
 let picks = [], passed = new Set(), drawnPicks = "";
@@ -1300,7 +1411,7 @@ function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   showTheme();
   const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
-  const enter = swap && leaveSong(last);
+  const enter = swap && leaveSong(last); showPet(item);
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
