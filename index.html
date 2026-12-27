@@ -224,6 +224,17 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #results .t{display:block;overflow-wrap:anywhere;line-height:1.3;font-weight:600}
 #results button>span{min-width:0}
 
+/* Saran lagu saat antrean hampir habis. Disembunyikan selama hasil pencarian terbuka. */
+#suggest{margin-top:14px;padding:12px 14px 14px;border-radius:18px;background:color-mix(in srgb,var(--deep) 75%,transparent)}
+#results:not(:empty)~#suggest{display:none}
+#suggest h3{margin:0;font-size:1rem;font-weight:700}
+#otherPicks{--i:var(--i-shuffle);padding:6px 14px;font-size:.9rem}
+#otherPicks::before{width:17px;height:17px}
+#picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+#picks button{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;width:100%;height:100%;padding:8px;border-radius:14px;text-align:left}
+#picks .pic{width:100%}
+#picks .pic::after{content:"";position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;background:linear-gradient(var(--bg),var(--bg)) center/14px 2.500px no-repeat,linear-gradient(var(--bg),var(--bg)) center/2.500px 14px no-repeat,var(--hot)}
+
 /* Orang, reaksi, chat */
 .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-content:center;font-style:normal;font-weight:750;color:#1c1410}
 #people li{display:flex;gap:12px;align-items:center;min-height:44px;margin-bottom:8px;overflow-wrap:anywhere}
@@ -327,6 +338,11 @@ details[open]>summary{margin-bottom:8px}
   #lib .pic{width:56px;aspect-ratio:1;border-radius:12px}
   #lib li{gap:8px}
   #lib .name>span{-webkit-line-clamp:3}
+  #picks{grid-template-columns:minmax(0,1fr);gap:6px}
+  #picks button{grid-template-columns:auto minmax(0,1fr) 32px;align-items:center;align-content:center;gap:12px;padding:6px 10px 6px 6px}
+  #picks .pic{position:static;width:56px;aspect-ratio:1;border-radius:12px}
+  #picks .pic::after{right:10px;bottom:calc(50% - 16px)}
+  #picks li{position:relative}
   #queue li{flex-wrap:wrap}
   #queue .head{flex-basis:100%}
   #queue .more{display:inline-flex;flex:none;width:40px;padding:0;background:none;font-size:1.3rem}
@@ -438,6 +454,10 @@ details[open]>summary{margin-bottom:8px}
           <button id="clearAll" type="button" hidden>Kosongkan</button>
         </div>
         <p class="dim" id="fairHint" hidden>Giliran adil aktif: lagu diputar bergantian per orang, jadi urutannya diatur otomatis.</p>
+        <div id="suggest" role="group" aria-labelledby="suggestTitle" hidden>
+          <div class="row"><h3 id="suggestTitle" class="grow">Lanjut dengan ini?</h3><button id="otherPicks" class="ic" type="button">Pilihan lain</button></div>
+          <ul id="picks"></ul>
+        </div>
         <ul id="queue" class="songs"></ul>
       </section>
       <section data-tab="lib">
@@ -1216,6 +1236,34 @@ function showMenu(){
     li.classList.toggle("open", on); li.querySelector(".more").setAttribute("aria-expanded", on);
   }
 }
+/* Saran lagu dari favorit dan riwayat di perangkat ini. Tiap orang melihat sarannya sendiri, dan tidak memakai kuota pencarian YouTube. */
+const PICKS = 3;
+let picks = [], passed = new Set(), drawnPicks = "";
+function showSuggest(can, rest){
+  const box = $("suggest");
+  // Setelah muncul, saran bertahan sampai ada beberapa lagu menunggu, supaya bisa menambahkan lebih dari satu.
+  if (!can || S.repeat !== "off" || S.items.length >= MAX || rest > (box.hidden ? 1 : PICKS)) { box.hidden = true; picks = []; return; }
+  const favs = songs("favorites"), old = songs("history"), isOld = new Set(old.map(x => x.id)), liked = new Set(favs.map(x => x.id)), just = new Set(old.slice(0, 5).map(x => x.id));
+  const pool = unique([...favs, ...old]).filter(x => !S.items.some(y => y.id === x.id) && !isDouble(x.id));
+  picks = picks.map(p => pool.find(x => x.id === p.id));
+  for (let i = 0; i < PICKS; i++) if (!picks[i]) {
+    const free = pool.filter(x => !picks.some(p => p && p.id === x.id)), next = free.filter(x => !passed.has(x.id)), some = next.length ? next : free;
+    if (!next.length) passed.clear();
+    // Lagu yang baru saja diputar jadi pilihan terakhir. Tempat ketiga diisi dari riwayat kalau ada.
+    const rested = some.filter(x => !just.has(x.id)), from = rested.length ? rested : some, kind = from.filter(x => i < 2 ? liked.has(x.id) : isOld.has(x.id) && !liked.has(x.id)), list = kind.length ? kind : from;
+    picks[i] = list[Math.floor(Math.random() * list.length)];
+  }
+  picks = picks.filter(Boolean); box.hidden = !picks.length; $("suggestTitle").textContent = S.items.length ? "Lanjut dengan ini?" : "Mulai dari ini?"; $("otherPicks").hidden = pool.length <= picks.length;
+  const now = JSON.stringify(picks.map(x => [x.id, x.title, liked.has(x.id)])); if (now === drawnPicks) return;
+  drawnPicks = now; const focus = [...$("picks").children].findIndex(li => li.contains(document.activeElement));
+  $("picks").replaceChildren(...picks.map(x => {
+    const li = el("li"), b = el("button"), txt = el("span", "txt"); b.type = "button"; b.setAttribute("aria-label", "Tambah ke antrean: " + x.title);
+    txt.append(el("span", "t", x.title), el("span", "dim", liked.has(x.id) ? "Favorit" : "Pernah diputar")); b.append(thumb(x.id), txt);
+    b.onclick = () => { if (queueSong(x)) render(); }; li.append(b); return li;
+  }));
+  if (focus >= 0 && picks.length) $("picks").children[Math.min(focus, picks.length - 1)].firstChild.focus();
+}
+$("otherPicks").onclick = () => { for (const p of picks) passed.add(p.id); picks = []; render(); };
 /* Pergantian lagu. Teks yang asli langsung berubah, yang memudar hanya salinan teks lama. Pemutar YouTube tidak boleh ditutupi, jadi tidak ikut dianimasikan. */
 const calm = matchMedia("(prefers-reduced-motion:reduce)"), EASE = "cubic-bezier(.2,.8,.2,1)";
 let onStage, grow;
@@ -1277,6 +1325,7 @@ function render(){
   if (byVote) $("next").setAttribute("aria-pressed", mine); else $("next").removeAttribute("aria-pressed");
   const line = voting() && S.votes.length ? "Vote lewati: " + S.votes.length + " dari " + need() + " yang dibutuhkan (" + S.votes.map(v => v.name).join(", ") + ")" : "";
   $("votes").hidden = !line; if ($("votes").textContent !== line) $("votes").textContent = line;
+  showSuggest(can, rest);
   const key = JSON.stringify([S.items, S.cur, can, byVote, S.fair, songs("favorites").map(x => x.id)]);
   if (drag || key === drawn) return;
   drawn = key; fixTitles();
