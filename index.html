@@ -67,7 +67,9 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Figtree,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid transparent;border-radius:22px;padding:9px 16px;cursor:pointer;min-height:44px;font-weight:600;transition:background-color .15s,border-color .15s}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1px solid transparent;border-radius:22px;padding:9px 16px;cursor:pointer;min-height:44px;font-weight:600;transition:background-color .15s,border-color .15s,scale .16s cubic-bezier(.2,.8,.2,1)}
+button:active:not(:disabled){scale:.96;transition-duration:.15s,.15s,.05s}
+button.pick:active:not(:disabled){scale:.99}
 button:hover:not(:disabled){border-color:var(--hot)}
 button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:2px solid var(--tint);outline-offset:2px}
@@ -109,6 +111,21 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 #dancers .pet:nth-child(n+3){margin-top:-42%}
 #dancers svg{display:block;width:100%;overflow:visible}
 #dancers .pet:nth-child(n+4) .nt{display:none}
+/* Isi halaman masuk muncul berurutan. Hanya transform dan opacity yang dianimasikan, supaya ringan di HP. */
+.enter>:not(h1){animation:up .55s cubic-bezier(.2,.8,.2,1) backwards}
+.enter>:nth-child(2){animation-delay:.22s}.enter>:nth-child(3){animation-delay:.32s}.enter>:nth-child(n+4){animation-delay:.42s}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+#dancers .pet{transform-origin:50% 100%;animation:arrive .6s cubic-bezier(.34,1.56,.64,1) backwards}
+#dancers .pet:nth-child(4){animation-delay:.25s}#dancers .pet:nth-child(3){animation-delay:.4s}#dancers .pet:nth-child(5){animation-delay:.48s}#dancers .pet:nth-child(1){animation-delay:.6s}#dancers .pet:nth-child(2){animation-delay:.68s}
+@keyframes arrive{from{opacity:0;transform:translateY(24%) scale(.6)}}
+/* Kata dan huruf yang muncul satu per satu. */
+.word{display:inline-block;max-width:100%;white-space:nowrap}.word.long{white-space:normal}
+.word i{display:inline-block;font-style:normal}
+/* Bidang warna yang berubah dari halaman masuk menjadi kartu pemutar. */
+#veil{position:fixed;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+#veil>*{position:absolute;transform-origin:0 0}
+#veil .sheet{background:var(--hot);border-radius:30px}
+#veil svg{display:block;width:100%;overflow:visible}
 @keyframes wave{0%,60%,100%{opacity:1}30%{opacity:.35}}
 
 /* Room */
@@ -133,6 +150,16 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:28px}
 .video{position:relative;aspect-ratio:16/9;min-height:200px;width:100%;background:var(--deep);color:var(--text);border-radius:20px;overflow:hidden}
 .video iframe,.video>div{width:100%;height:100%;border:0;display:block}
+/* Sampul lagu selama pemutar dimuat. Letaknya di belakang pemutar, jadi tidak pernah menutupinya. */
+.video iframe{position:relative;transition:opacity .4s ease}
+#room:not(.live) .video iframe{opacity:0}
+#cover{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--hot) 22%,#12181b);color:#fff;font-weight:600}
+.live #cover{display:none}
+#coverPic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.2);filter:blur(16px) saturate(1.4) brightness(.42)}
+#coverText{position:relative;display:flex;align-items:center;gap:12px;padding:0 18px;text-align:center}
+.bars{display:flex;gap:4px;align-items:center;height:22px}
+.bars i{width:4px;height:22px;border-radius:2px;background:#fff;transform:scaleY(.3);animation:eq .7s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-delay:-.45s}.bars i:nth-child(3){animation-delay:-.2s}.failed .bars{display:none}
 /* Selama belum ada lagu, panggung menjadi ajakan dan kontrol pemutar disembunyikan. */
 .empty .video{aspect-ratio:auto;background:none;color:inherit}
 .empty #player{position:absolute;inset:0;visibility:hidden}
@@ -456,6 +483,14 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #rejoin{margin-top:12px}
 #qr,#recap,#petBox,#memoBox{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
 #qr::backdrop,#recap::backdrop,#petBox::backdrop,#memoBox::backdrop{background:rgba(0,0,0,.7)}
+/* Dialog masuk pelan dan keluar cepat. Browser lama langsung menampilkannya tanpa animasi. */
+dialog,dialog::backdrop{transition:opacity .16s ease-in,transform .16s ease-in,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open],dialog[open]::backdrop{transition-duration:.26s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+dialog:not([open]){opacity:0;transform:translateY(8px) scale(.98)}
+dialog:not([open])::backdrop{opacity:0}
+@starting-style{dialog[open]{opacity:0;transform:translateY(22px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+#msg{animation:toast .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,16px)}}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
 #recap{max-width:440px;padding:18px}
@@ -580,6 +615,13 @@ details[open]>summary{margin-bottom:8px}
 @media(max-width:355px){#share{gap:0;width:44px;padding:0;font-size:0;flex:none}}
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
+  /* Yang bergeser diganti pudar singkat, supaya perubahan tetap terlihat tanpa membuat pusing. */
+  @keyframes soft{from{opacity:0}}
+  .enter>:not(h1),#dancers .pet:nth-child(n),#msg{animation:soft .15s ease;animation-delay:0s}
+  button:active:not(:disabled){scale:none}
+  dialog,dialog:not([open]){transform:none;transition-duration:.15s}
+  @starting-style{dialog[open]{transform:none}}
+  .bars i{animation:none;transform:scaleY(.7)}
   .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em{animation:none!important}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
   #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
@@ -619,7 +661,7 @@ details[open]>summary{margin-bottom:8px}
       <div class="lit"><div id="aura" aria-hidden="true"><svg width="0" height="0"><filter id="lum" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 1 1 1 0 0"/></filter></svg><img id="auraPic" alt="" hidden></div>
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
-      <div class="video"><div id="player"></div>
+      <div class="video"><span id="cover" aria-hidden="true"><img id="coverPic" alt=""><span id="coverText"><span class="bars"><i></i><i></i><i></i></span><span>Menyiapkan pemutar</span></span></span><div id="player"></div>
         <div id="idle"><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
@@ -1284,11 +1326,13 @@ function loadPlayer(){
     player = new YT.Player("player", {
       width: "100%", height: "100%",
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
-      events: { onReady(){ ready = true; player.setVolume(+$("vol").value); follow(); }, onStateChange: changed, onError: failed }
+      events: { onReady(){ ready = true; $("room").classList.add("live"); player.setVolume(+$("vol").value); follow(); }, onStateChange: changed, onError: failed }
     });
   };
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
-  s.onerror = () => toast("Pemutar YouTube gagal dimuat. Cek koneksi atau ad blocker.");
+  const fail = () => { if (ready) return; $("cover").classList.add("failed"); $("coverText").lastChild.textContent = "Pemutar belum termuat. Cek koneksi, lalu muat ulang halaman."; };
+  s.onerror = () => { fail(); toast("Pemutar YouTube gagal dimuat. Cek koneksi atau ad blocker."); };
+  setTimeout(fail, 12000);
   document.head.append(s);
 }
 function target(){ return S.pos + (S.running ? Math.max(0, Date.now() + offset - S.at) / 1000 : 0); }
@@ -1504,7 +1548,7 @@ function grab(e, k){
   const end = ok => {
     cancelAnimationFrame(frame);
     removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", stop); removeEventListener("keydown", esc); removeEventListener("blur", quit);
-    drag = null; drawn = ""; document.body.classList.remove("sorting");
+    drag = null; drawn = ""; dropped = true; document.body.classList.remove("sorting");
     if (ok && to !== from && (isHost || S.open)) {
       const before = rows.filter(r => r !== li)[to], c = { t: "place", k, before: before ? before.dataset.k : "" };
       // Tamu langsung melihat urutan barunya. Host tetap yang menentukan urutan akhirnya.
@@ -1710,6 +1754,63 @@ function showSuggest(can, rest){
 $("otherPicks").onclick = () => { for (const p of picks) passed.add(p.id); picks = []; render(); };
 /* Pergantian lagu. Teks yang asli langsung berubah, yang memudar hanya salinan teks lama. Pemutar YouTube tidak boleh ditutupi, jadi tidak ikut dianimasikan. */
 const calm = matchMedia("(prefers-reduced-motion:reduce)"), EASE = "cubic-bezier(.2,.8,.2,1)";
+// Kata muncul satu per satu. Setelah selesai teksnya kembali utuh, jadi pembaca layar dan salin teks tidak terganggu.
+function rise(e, wait = 0, letters){
+  clearTimeout(e.whole);
+  const text = e.textContent;
+  if (calm.matches) { e.animate([{ opacity: 0 }, {}], { duration: 150 }); return; }
+  const units = [];
+  e.replaceChildren(...text.split(/(\s+)/).filter(Boolean).map(w => {
+    if (!w.trim()) return w;
+    const s = el("span", w.length > 16 ? "word long" : "word");
+    if (letters) { s.append(...[...w].map(c => el("i", "", c))); units.push(...s.children); } else { s.textContent = w; units.push(s); }
+    return s;
+  }));
+  const step = Math.min(letters ? 32 : 50, 420 / units.length);
+  units.forEach((u, i) => u.animate([{ opacity: 0, transform: "translateY(.65em) rotate(" + (letters ? 8 : 3) + "deg)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: wait + i * step, easing: letters ? "cubic-bezier(.34,1.56,.64,1)" : EASE, fill: "backwards" }));
+  e.whole = setTimeout(() => { if (e.querySelector(".word")) e.textContent = e.textContent; }, wait + step * units.length + 560);
+}
+// Menggeser baris antrean dari letak lamanya. Dibaca sekaligus sebelum digambar ulang, supaya tidak tersendat.
+let dropped = false;
+function rowsMove(){
+  const box = $("queue"), was = new Map(), skip = dropped || !box.offsetHeight; dropped = false;
+  if (!skip) for (const li of box.children) was.set(li.dataset.k, li.offsetTop);
+  return () => {
+    if (skip || !was.size) return;
+    const rows = [...box.children].slice(0, 60), top = rows.map(li => li.offsetTop); let fresh = 0;
+    rows.forEach((li, i) => {
+      const old = was.get(li.dataset.k);
+      if (old === undefined) { if (fresh < 8) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(14px)" }, {}], { duration: calm.matches ? 150 : 320, delay: calm.matches ? 0 : fresh++ * 40, easing: EASE, fill: "backwards" }); }
+      else if (old !== top[i] && !calm.matches) li.animate([{ transform: "translateY(" + (old - top[i]) + "px)" }, { transform: "none" }], { duration: 340, easing: EASE });
+    });
+  };
+}
+// Pindah dari halaman masuk ke room: bidang warna mengecil menjadi kartu pemutar, dan pet pilihan ikut pindah ke tempatnya.
+function leaveLobby(){
+  const art = document.querySelector(".art").getBoundingClientRect(), star = $("dancers").children[3], from = star && star.getBoundingClientRect();
+  return () => {
+    const room = $("room");
+    if (calm.matches) { room.animate([{ opacity: 0 }, {}], { duration: 150 }); return; }
+    const deck = document.querySelector(".deck").getBoundingClientRect(), home = $("pet").querySelector("svg"), veil = el("div"), sheet = el("div", "sheet");
+    if (!art.width || !deck.width) return;
+    veil.id = "veil"; veil.setAttribute("aria-hidden", "true"); veil.append(sheet);
+    const place = (e, r) => { e.style.left = r.left + "px"; e.style.top = r.top + "px"; e.style.width = r.width + "px"; e.style.height = r.height + "px"; };
+    const fly = (a, b, sy) => "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px) scale(" + a.width / b.width + "," + (sy || a.height / b.height) + ")";
+    place(sheet, deck);
+    sheet.animate([{ transform: fly(art, deck), opacity: 1 }, { transform: "none", opacity: 1, offset: .68 }, { transform: "none", opacity: 0 }], { duration: 760, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" });
+    if (star) {
+      const pal = el("div", "pet dance"), to = home && home.getBoundingClientRect(); pal.innerHTML = star.innerHTML; pal.dataset.move = 1; veil.append(pal);
+      const end = to && to.width ? to : { left: deck.right - from.width / 2 - 28, top: deck.bottom - from.height / 2 - 28, width: from.width / 2, height: from.height / 2 };
+      place(pal, end);
+      pal.animate([{ transform: fly(from, end, from.width / end.width), opacity: 1 }, { transform: "none", opacity: 1, offset: .75 }, { transform: "none", opacity: 0 }], { duration: 760, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" });
+    }
+    document.body.append(veil); setTimeout(() => veil.remove(), 780);
+    // Kartu baru terlihat saat bidang warnanya sudah sampai. Pemutar belum ada pada saat ini.
+    document.querySelector(".lit").animate([{ opacity: 0 }, {}], { duration: 180, delay: 300, fill: "backwards" });
+    const parts = [document.querySelector("#room header"), ...document.querySelectorAll("#room .grid>div>:not(.lit),#room aside>section"), $("bar")].filter(e => e.offsetHeight);
+    parts.forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(20px)" }, {}], { duration: 480, delay: 180 + Math.min(i, 6) * 60, easing: EASE, fill: "backwards" }));
+  };
+}
 let onStage, grow;
 // Dipanggil sebelum teks diganti. Hasilnya dijalankan setelah teks baru terpasang.
 function leaveSong(had){
@@ -1721,9 +1822,10 @@ function leaveSong(had){
     const now = box.offsetHeight;
     if (had) { box.append(old); old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: move(-18) }], { duration: 220, easing: "ease-in", fill: "forwards" }).onfinish = () => old.remove(); }
     if (h && now !== h && !calm.matches) grow = box.animate([{ height: h + "px", overflow: "hidden" }, { height: now + "px", overflow: "hidden" }], { duration: 420, easing: EASE });
-    [$("title"), $("from"), $("memo")].forEach((e, i) => {
+    rise($("title"), had ? 140 : 0);
+    [$("from"), $("memo")].forEach((e, i) => {
       for (const a of e.getAnimations()) a.cancel();
-      e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 460, delay: (had ? 140 : 0) + i * 70, easing: EASE, fill: "backwards" });
+      e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 460, delay: (had ? 260 : 120) + i * 70, easing: EASE, fill: "backwards" });
     });
   };
 }
@@ -1745,7 +1847,8 @@ function render(){
   showTheme();
   const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
   const enter = swap && leaveSong(last); showPets();
-  $("title").textContent = item ? item.title : "Belum ada lagu";
+  // Hanya diganti kalau berbeda, supaya kata yang sedang muncul tidak terputus.
+  const heading = item ? item.title : "Belum ada lagu"; if ($("title").textContent !== heading) $("title").textContent = heading;
   $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("memo").textContent = memoOf(item); $("memo").hidden = !memoOf(item); $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
   $("idleText").textContent = can ? "Pilih lagu pertama, lalu dengarkan bersama di waktu yang sama." : "Tunggu sebentar, host akan memilih lagu pertama.";
@@ -1755,6 +1858,8 @@ function render(){
     if (!item) showGlow(glow, ""); else if (glow.getAttribute("src") !== pic) showGlow(glow, pic, swap && last && !glow.hidden);
     glow.hidden = !item;
   }
+  $("cover").hidden = !item; if (item && !ready && $("coverPic").getAttribute("src") !== pic) $("coverPic").src = pic;
+  if (!item && last !== "") rise($("idle").firstElementChild, last === undefined ? 420 : 0);
   if (enter) enter();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
@@ -1777,7 +1882,7 @@ function render(){
   const key = JSON.stringify([S.items, S.cur, can, byVote, S.fair, songs("favorites").map(x => x.id)]);
   if (drag || key === drawn) return;
   drawn = key; fixTitles();
-  const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
+  const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur), settle = rowsMove();
   $("queue").replaceChildren(...S.items.map((x, i) => {
     const li = el("li", x.k === S.cur ? "now" : ""), b = el("button", "pick");
     const txt = el("span", "txt"), p = thumb(x.id);
@@ -1808,6 +1913,7 @@ function render(){
     const love = heart(x); love.dataset.f = x.k + "like";
     head.append(grip, b, love, more); li.append(head, acts); return li;
   }));
+  settle();
   if (swap) for (const li of $("queue").children) {
     const on = li.dataset.k === item.k;
     if (on || li.dataset.k === last) { li.animate([{ backgroundColor: on ? "transparent" : "var(--panel)" }, {}], { duration: 500, easing: "ease" }); li.querySelector(".t").animate([{ color: on ? "var(--text)" : "var(--tint)" }, {}], { duration: 500, easing: "ease" }); }
@@ -1847,7 +1953,13 @@ const side = document.querySelector("aside");
 new ResizeObserver(() => requestAnimationFrame(() => { const w = side.offsetWidth - side.clientWidth + "px"; if (side.style.getPropertyValue("--bar") !== w) side.style.setProperty("--bar", w); })).observe(side);
 function showUnread(){ chatTab.textContent = unread ? "Chat (" + (unread > 99 ? "99+" : unread) + ")" : "Chat"; if (!unread) chatTab.classList.remove("called"); }
 for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
+  const order = [...$("bar").querySelectorAll("button")], way = order.indexOf(b) - order.findIndex(x => x.dataset.go === $("room").dataset.tab);
   $("room").dataset.tab = b.dataset.go;
+  // Isi tab masuk dari arah tab yang dipilih. Pemutar tidak ikut bergerak.
+  if (way) {
+    for (const s of document.querySelectorAll("#room section[data-tab]")) if (s.offsetHeight) s.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateX(" + (way > 0 ? 14 : -14) + "px)" }, {}], { duration: calm.matches ? 150 : 260, easing: EASE });
+    if (!calm.matches) b.animate([{ transform: "scale(.7)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)", pseudoElement: "::before" });
+  }
   for (const x of document.querySelectorAll("#bar button")) x.setAttribute("aria-pressed", x === b);
   if (b === chatTab) { unread = 0; showUnread(); stick = true; $("chat").scrollTop = 1e9; }
 };
@@ -1979,6 +2091,8 @@ function addChat(li){
   $("chat").append(li); while ($("chat").children.length > 200) $("chat").firstChild.remove();
   // Yang sedang membaca pesan lama tidak ditarik ke bawah.
   if (stick) $("chat").scrollTop = 1e9;
+  // Hanya pesan yang baru datang. Riwayat saat masuk room langsung tampil.
+  if (Date.now() - entered > 2500 && $("chat").offsetHeight) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(12px) scale(.97)" }, {}], { duration: calm.matches ? 150 : 280, easing: EASE });
 }
 function tick(){
   if (!ready || !loaded) { if (!dragging) { $("seek").value = 0; $("t0").textContent = $("t1").textContent = "0:00"; fill($("seek")); } return; }
@@ -1988,6 +2102,7 @@ function tick(){
 }
 
 /* ---------- Interaksi ---------- */
+rise(document.querySelector("#lobby h1"), 0, true);
 if (resuming) { $("go").textContent = "Masuk lagi"; $("intro").textContent = "Kamu tadi ada di room ini."; }
 else if (!isHost) { $("go").textContent = "Gabung room"; $("intro").textContent = "Kamu diundang untuk mendengarkan bareng."; }
 try { $("name").value = localStorage.getItem("name") || ""; } catch {}
@@ -2026,8 +2141,9 @@ $("enter").onsubmit = e => {
   if (typeof mqtt === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
   try { history.replaceState(null, "", "#room=" + code); } catch { location.hash = "room=" + code; }
   for (const b of document.querySelectorAll(".code")) b.textContent = code.slice(0, 5) + "-" + code.slice(5);
-  $("lobby").hidden = true; $("room").hidden = false; showRole();
-  render(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
+  const arrive = leaveLobby();
+  $("lobby").hidden = true; $("room").hidden = false; scrollTo(0, 0); showRole();
+  render(); arrive(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
   setInterval(beat, 2000);
   setInterval(keepAwake, 1000);
