@@ -51,6 +51,7 @@
   --i-fold:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>");
   --i-chat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v11H11l-5 4v-4H4z'/></svg>");
   --i-people:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2.200.7 3.500 2.500 3.500 5.200'/></svg>");
+  --i-pen:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19zM14 6.500l3.500 3.500'/></svg>");
   --i-reply:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='M9.500 5.500 4 11l5.500 5.500M4 11h9.500a6.500 6.500 0 0 1 6.500 6.500V19'/></svg>");
   --i-close:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round'><path d='M6 6l12 12M18 6 6 18'/></svg>");
   --i-send:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z'/></svg>")}
@@ -83,7 +84,7 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 #play{--i:var(--i-play)}.playing #play{--i:var(--i-pause)}
 #next{--i:var(--i-next)}#sync{--i:var(--i-sync)}.vol{--i:var(--i-vol)}#share{--i:var(--i-link)}#showQr{--i:var(--i-qr)}
 #repeat{--i:var(--i-repeat)}#shuffle{--i:var(--i-shuffle)}
-.find{--i:var(--i-find)}.send{--i:var(--i-send)}.up{--i:var(--i-up)}.down{--i:var(--i-down)}.after{--i:var(--i-after)}.del{--i:var(--i-del)}.plus{--i:var(--i-add)}
+.find{--i:var(--i-find)}.send{--i:var(--i-send)}.up{--i:var(--i-up)}.down{--i:var(--i-down)}.after{--i:var(--i-after)}.del{--i:var(--i-del)}.plus{--i:var(--i-add)}.pen{--i:var(--i-pen)}
 .like{--i:var(--i-heart)}.like[aria-pressed=true]{--i:var(--i-hearted)}
 .star{--i:var(--i-star)}.star[aria-pressed=true]{--i:var(--i-starred)}
 [data-go=queue]{--i:var(--i-list)}[data-go=lib]{--i:var(--i-star)}[data-go=chat]{--i:var(--i-chat)}[data-go=people]{--i:var(--i-people)}
@@ -242,6 +243,13 @@ header .dim{display:block}
 #song .old{position:absolute;inset:0 0 auto;display:flow-root;pointer-events:none}
 :is(#title,.oldTitle){font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
 :is(#from,.oldFrom){margin-block:0 8px;min-height:1.5em}
+/* Catatan dari yang menambahkan lagu. */
+:is(#memo,.oldMemo){width:fit-content;max-width:46ch;margin-block:2px 12px;padding:8px 16px;border-radius:6px 18px 18px;background:var(--panel);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.txt .memo{width:fit-content;margin-top:5px;padding:4px 11px;border-radius:4px 13px 13px;background:color-mix(in srgb,var(--text) 11%,transparent);font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}
+#memoBox p{margin:0 0 14px;overflow-wrap:anywhere}
+#memoBox #memoHint{margin:10px 0 0}
+#memoBox .row{margin-top:14px;flex-wrap:wrap}
+#memoBox .row button{flex:1}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
 .time{font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--dim);min-width:2.6em}
@@ -411,12 +419,13 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--bg);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin,#recapNow{width:calc(100% - 24px)}
 #rejoin{margin-top:12px}
-#qr,#recap,#petBox{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
-#qr::backdrop,#recap::backdrop,#petBox::backdrop{background:rgba(0,0,0,.7)}
+#qr,#recap,#petBox,#memoBox{background:var(--panel);color:var(--text);border:0;border-radius:24px;padding:24px;max-width:350px;width:calc(100% - 32px)}
+#qr::backdrop,#recap::backdrop,#petBox::backdrop,#memoBox::backdrop{background:rgba(0,0,0,.7)}
 #qrCode{display:block;width:100%;image-rendering:pixelated;border-radius:14px}
 #qr button{width:100%}
 #recap{max-width:440px;padding:18px}
 #petBox{max-width:420px;padding:20px}
+#memoBox{max-width:420px}
 #recapPic{display:block;margin:0 auto 14px;max-width:100%;max-height:calc(100dvh - 170px);border-radius:14px}
 #recap .row>*{flex:1}
 #recap form button{width:100%}
@@ -439,6 +448,17 @@ details[open]>summary{margin-bottom:8px}
   aside section:last-child{flex:1;display:flex;flex-direction:column;min-height:330px;margin:0}
   #people{padding-inline:6px;margin-inline:-6px;max-height:228px;overflow-y:auto;scrollbar-width:thin}
   aside #chat{flex:1;height:auto;min-height:0}
+}
+/* Kalau kolom antrean sempit, tombol tiap lagu pindah ke balik ⋯ supaya judulnya terbaca. */
+@media(max-width:1080px){
+  #queue li{flex-wrap:wrap}
+  #queue .head{flex-basis:100%}
+  #queue .more{display:inline-flex;flex:none;width:40px;padding:0;background:none;font-size:1.3rem}
+  #queue .acts{display:none}
+  #queue .open .acts{display:flex}
+  #queue .acts{flex-wrap:wrap;gap:6px;flex-basis:100%;padding:4px 0 6px}
+  #queue .acts button{gap:8px;width:auto;padding:6px 14px;font-size:.9rem;background:var(--line);color:var(--text)}
+  #queue .acts .ic::before{width:17px;height:17px}
 }
 @media(max-width:800px){
   #lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(190px,34vh) auto}
@@ -482,14 +502,6 @@ details[open]>summary{margin-bottom:8px}
   #picks .pic{position:static;width:56px;aspect-ratio:1;border-radius:12px}
   #picks .pic::after{right:10px;bottom:calc(50% - 16px)}
   #picks li{position:relative}
-  #queue li{flex-wrap:wrap}
-  #queue .head{flex-basis:100%}
-  #queue .more{display:inline-flex;flex:none;width:40px;padding:0;background:none;font-size:1.3rem}
-  #queue .acts{display:none}
-  #queue .open .acts{display:flex}
-  #queue .acts{flex-wrap:wrap;gap:6px;flex-basis:100%;padding:4px 0 6px}
-  #queue .acts button{gap:8px;width:auto;padding:6px 14px;font-size:.9rem;background:var(--line);color:var(--text)}
-  #queue .acts .ic::before{width:17px;height:17px}
   #chat{height:38vh;min-height:220px}
   /* Bilah balasan menggantikan baris reaksi, jadi obrolan tidak makin sempit. */
   #reacts:has(~#reply:not([hidden])){display:none}
@@ -508,7 +520,7 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] aside section:last-child{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   [data-tab=chat] :is(#title,.oldTitle){font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  [data-tab=chat] :is(#from,.oldFrom),[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
+  [data-tab=chat] :is(#from,.oldFrom,#memo,.oldMemo),[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
   .video>#idle{min-height:330px;padding:16px}
   #idle button{padding-inline:17px}
   [data-tab=chat] .video>#idle{min-height:200px;gap:6px}
@@ -520,6 +532,13 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] #votes{margin-block:4px 4px}
   [data-tab=chat] #chat{flex:1;height:auto;min-height:110px;margin-bottom:8px}
 }
+/* HP sempit: beri ruang supaya nama situs tidak tertimpa tombol. */
+@media(max-width:389px){
+  header{gap:8px}
+  header .logo{width:34px;height:34px}
+  #share{gap:6px;padding-inline:12px}
+}
+@media(max-width:355px){#share{gap:0;width:44px;padding:0;font-size:0;flex:none}}
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
   .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em{animation:none!important}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.eq i{transform:scaleY(.7)}
@@ -566,7 +585,8 @@ details[open]>summary{margin-bottom:8px}
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div class="stand">
         <div id="song"><div id="title">Belum ada lagu</div>
-        <p class="dim" id="from"></p></div>
+        <p class="dim" id="from"></p>
+        <p id="memo" hidden></p></div>
         <button id="pet" type="button" aria-haspopup="dialog"></button>
         <div id="crew" aria-hidden="true"></div>
       </div>
@@ -680,6 +700,15 @@ details[open]>summary{margin-bottom:8px}
   <div id="pets" role="group" aria-labelledby="petTitle"></div>
   <p class="dim">Semua orang di room melihat pet pilihanmu.</p>
   <form method="dialog"><button class="main">Selesai</button></form>
+</dialog>
+<dialog id="memoBox" aria-labelledby="memoTitle">
+  <h2 id="memoTitle">Catatan untuk lagu ini</h2>
+  <p class="dim" id="memoSong"></p>
+  <form id="memoForm">
+    <input type="text" id="memoText" maxlength="100" placeholder="Misalnya: ini buat kamu, Rina" aria-label="Catatan" aria-describedby="memoHint" autocomplete="off">
+    <p class="dim" id="memoHint" role="status"></p>
+    <div class="row"><button id="memoDel" type="button" aria-label="Hapus catatan">Hapus</button><button id="memoStop" type="button">Batal</button><button class="main">Simpan</button></div>
+  </form>
 </dialog>
 <div id="float" aria-hidden="true"></div>
 <div id="msg" role="alert" hidden></div>
@@ -838,6 +867,13 @@ function command(c, who, trusted, id = sid){
     if (S.rank !== false && (trusted || S.open)) { bump(c.k); arrange(); }
     publish(); return;
   }
+  if (c.t === "memo") {
+    // Hanya yang menambahkan lagu yang bisa menulis catatannya. Host hanya bisa menghapus catatan orang lain.
+    const x = S.items.find(x => x.k === c.k), text = typeof c.text === "string" ? c.text.trim().slice(0, 100) : "";
+    if (!x || (x.by !== who && (!trusted || text))) return;
+    if (text) x.memo = text; else delete x.memo;
+    publish(); return;
+  }
   if (!trusted && !S.open) return;
   // Selama mode vote aktif, tamu tidak bisa melewati lagu dengan cara lain.
   if (!trusted && voting() && (c.t === "next" || c.t === "pick" || (c.t === "remove" && c.k === S.cur))) return;
@@ -981,6 +1017,7 @@ function act(c){
     const kind = t => t === "play" || t === "pause" ? "play" : t;
     if (kind(c.t) === "play" || c.t === "seek" || c.t === "vote" || c.t === "repeat") for (const [i, o] of outbox) if (kind(o.c.t) === kind(c.t)) outbox.delete(i);
     if (c.t === "like") for (const [i, o] of outbox) if (o.c.t === "like" && o.c.k === c.k) outbox.delete(i);
+    if (c.t === "memo") for (const [i, o] of outbox) if (o.c.t === "memo" && o.c.k === c.k) outbox.delete(i);
     const i = rid(16); outbox.set(i, { c, n: 0 }); push(i);
   }
 }
@@ -1098,7 +1135,7 @@ function accept(from, next){
   resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], votes: Array.isArray(next.votes) ? next.votes : [], host: from };
   // Yang baru masuk tidak melihat chat sebelum ia datang.
   if (first) for (const m of S.log) shown.add(m.k); else showLog();
-  if (moved) for (const [i, o] of outbox) if (!["add", "addMany", "chat"].includes(o.c.t)) outbox.delete(i);
+  if (moved) for (const [i, o] of outbox) if (!["add", "addMany", "chat", "memo"].includes(o.c.t)) outbox.delete(i);
   // Jam tiap perangkat berbeda, jadi selisihnya diukur ulang terhadap host baru.
   if (moved) { bestRtt = Infinity; lastSeek = Date.now(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 250); }
   render(); follow();
@@ -1154,7 +1191,7 @@ function promote(handed = false){
   if (S.playing && ready && loaded === S.cur && player.getPlayerState() === 0) { advance(true); publish(false); } else publish();
   for (const x of S.items) if (x.title === "Video " + x.id) fetchTitle(x);
   const waiting = [...outbox.values()]; outbox.clear();
-  for (const o of waiting) if (["add", "addMany", "chat"].includes(o.c.t)) command(o.c, me, true);
+  for (const o of waiting) if (["add", "addMany", "chat", "memo"].includes(o.c.t)) command(o.c, me, true);
   if (!resumed) { note(handed ? old + " menyerahkan host ke " + me + "." : old + " terputus. " + me + " sekarang jadi host."); toast("Kamu sekarang jadi host."); }
   countVotes(); showStatus();
 }
@@ -1337,6 +1374,30 @@ function removeSong(x){
   act({ t: "remove", k: x.k });
   if (isHost || (online() && hostAlive())) toast("Dihapus: " + (x.title.length > 60 ? x.title.slice(0, 60) + "…" : x.title), "Batal", () => act({ t: "restore", k: x.k }));
 }
+// Catatan singkat untuk satu lagu, misalnya untuk siapa lagunya.
+const memoOf = x => x && typeof x.memo === "string" ? x.memo.slice(0, 100) : "";
+let memoK = "";
+function editMemo(x){
+  if (x.by !== me) { act({ t: "memo", k: x.k, text: "" }); return; }
+  memoK = x.k; $("memoSong").textContent = x.title; $("memoText").value = memoOf(x); $("memoHint").textContent = "Semua orang di room bisa membacanya.";
+  $("memoDel").hidden = !memoOf(x); $("memoBox").showModal(); $("memoText").focus();
+}
+function saveMemo(text){
+  // Pemberitahuan biasa tertutup dialog, jadi masalah koneksi ditulis di sini dan catatannya tidak hilang.
+  if (!isHost && !(online() && hostAlive())) { $("memoHint").textContent = "Belum tersambung ke host. Coba lagi sebentar."; return; }
+  const x = S.items.find(x => x.k === memoK);
+  if (!x) { $("memoHint").textContent = "Lagu ini sudah tidak ada di antrean."; return; }
+  if (text.trim() !== memoOf(x)) act({ t: "memo", k: memoK, text });
+  $("memoBox").close();
+}
+$("memoForm").onsubmit = e => { e.preventDefault(); saveMemo($("memoText").value); };
+$("memoDel").onclick = () => saveMemo("");
+$("memoStop").onclick = () => $("memoBox").close();
+// Lagu yang baru ditambahkan tamu baru punya nomor setelah host menerimanya.
+function memoNew(id, before, n = 10){
+  const x = S.items.find(x => x.id === id && x.by === me && !before.has(x.k));
+  if (x) editMemo(x); else if (n) setTimeout(memoNew, 300, id, before, n - 1); else toast("Lagunya belum masuk antrean. Catatan bisa ditambahkan nanti dari antrean.");
+}
 function clearSongs(all){
   const n = all ? S.items.length : played(), u = rid(8);
   if (!n) return;
@@ -1516,13 +1577,13 @@ let onStage, grow;
 function leaveSong(had){
   const box = $("song"), h = box.offsetHeight, move = y => calm.matches ? "none" : "translateY(" + y + "px)", old = el("div", "old");
   for (const o of box.querySelectorAll(".old")) o.remove();
-  if (had) { old.setAttribute("aria-hidden", "true"); old.append(el("div", "oldTitle", $("title").textContent), el("p", "dim oldFrom", $("from").textContent)); }
+  if (had) { old.setAttribute("aria-hidden", "true"); old.append(el("div", "oldTitle", $("title").textContent), el("p", "dim oldFrom", $("from").textContent)); if (!$("memo").hidden) old.append(el("p", "oldMemo", $("memo").textContent)); }
   return () => {
     if (grow) grow.cancel();
     const now = box.offsetHeight;
     if (had) { box.append(old); old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: move(-18) }], { duration: 220, easing: "ease-in", fill: "forwards" }).onfinish = () => old.remove(); }
     if (h && now !== h && !calm.matches) grow = box.animate([{ height: h + "px", overflow: "hidden" }, { height: now + "px", overflow: "hidden" }], { duration: 420, easing: EASE });
-    [$("title"), $("from")].forEach((e, i) => {
+    [$("title"), $("from"), $("memo")].forEach((e, i) => {
       for (const a of e.getAnimations()) a.cancel();
       e.animate([{ opacity: 0, transform: move(22) }, { opacity: 1, transform: "none" }], { duration: 460, delay: (had ? 140 : 0) + i * 70, easing: EASE, fill: "backwards" });
     });
@@ -1547,7 +1608,7 @@ function render(){
   const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
   const enter = swap && leaveSong(last); showPets();
   $("title").textContent = item ? item.title : "Belum ada lagu";
-  $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
+  $("from").textContent = item ? "Ditambahkan oleh " + item.by : ""; $("memo").textContent = memoOf(item); $("memo").hidden = !memoOf(item); $("idle").hidden = !!item; $("room").classList.toggle("playing", S.playing);
   $("room").classList.toggle("empty", !item); $("startFind").hidden = !can;
   $("idleText").textContent = can ? "Pilih lagu pertama, lalu dengarkan bersama di waktu yang sama." : "Tunggu sebentar, host akan memilih lagu pertama.";
   const glow = $("glowPic"), pic = item ? "https://i.ytimg.com/vi/" + item.id + "/default.jpg" : "";
@@ -1579,13 +1640,17 @@ function render(){
     const li = el("li", x.k === S.cur ? "now" : ""), b = el("button", "pick");
     const txt = el("span", "txt"), p = thumb(x.id);
     if (x.k === S.cur) { const eq = el("span", "eq"); eq.append(el("i"), el("i"), el("i")); p.append(eq); }
-    txt.append(el("span", "t", x.title), el("span", "dim", (x.k === S.cur ? "Lagu saat ini, dari " : "Dari ") + x.by)); b.append(p, txt);
+    txt.append(el("span", "t", x.title), el("span", "dim", (x.k === S.cur ? "Lagu saat ini, dari " : "Dari ") + x.by)); if (memoOf(x)) txt.append(el("span", "memo", memoOf(x))); b.append(p, txt);
     b.disabled = !can || byVote; b.onclick = () => act({ t: "pick", k: x.k });
     const acts = el("div", "acts");
     const add = (icon, text, label, cmd, off, run) => {
       const r = el("button", "ic " + icon, text); r.title = text; r.disabled = !can || off; r.setAttribute("aria-label", label + " " + x.title);
       r.dataset.f = x.k + text; r.onclick = run || (() => act({ ...cmd, k: x.k })); acts.append(r);
     };
+    if (x.by === me || (isHost && memoOf(x))) {
+      const name = x.by !== me ? "Hapus catatan" : memoOf(x) ? "Ubah catatan" : "Beri catatan", r = el("button", "ic pen", name);
+      r.title = name; r.setAttribute("aria-label", name + ": " + x.title); r.dataset.f = x.k + "memo"; r.onclick = () => editMemo(x); acts.append(r);
+    }
     add("up", "Naikkan", "Naikkan", { t: "move", d: -1 }, S.fair || i === 0);
     add("down", "Turunkan", "Turunkan", { t: "move", d: 1 }, S.fair || i === S.items.length - 1);
     if (x.k !== S.cur) add("after", "Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, S.fair || i === at + 1);
@@ -2050,7 +2115,8 @@ function queueSong(x){
   if (!canAdd()) return false;
   const again = isDouble(x.id), old = S.items.find(y => y.id === x.id), title = x.title || (old && old.title);
   if (again && !confirm((title ? "\"" + title + "\"" : "Lagu ini") + " sudah ada di antrean. Tambahkan lagi?")) return false;
-  act({ t: "add", id: x.id, again }); toast(title ? "Ditambahkan: " + title : "Lagu ditambahkan."); return true;
+  const before = new Set(S.items.map(y => y.k));
+  act({ t: "add", id: x.id, again }); toast(title ? "Ditambahkan: " + brief(title, 60) : "Lagu ditambahkan.", "Beri catatan", () => memoNew(x.id, before)); return true;
 }
 function renderLib(){
   const fav = tab === "favorites", hist = tab === "history", list = hist || fav ? songs(tab) : playlists();
