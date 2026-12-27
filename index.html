@@ -111,13 +111,14 @@ aside section{margin-bottom:24px}
 </main>
 <div id="msg" role="alert" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
 <script>
 "use strict";
 // Host menyimpan state room. Tamu mengirim perintah, host menyiarkan state.
 // Audio tidak pernah dikirim: tiap device memutar langsung dari YouTube.
 const $ = id => document.getElementById(id);
-const PREFIX = "dengarbareng-";
+// Pesan dikirim lewat dua server MQTT publik sekaligus; kalau satu mati, yang lain tetap jalan.
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const store = {
   get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
   set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -131,8 +132,9 @@ if (!code) code = rid(10);
 
 let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false };
 if (isHost && saved && saved.code === code) { S = { ...S, ...saved.S, playing: false, running: false, people: [] }; }
-let me = "", peer, hostConn, conns = new Map(), player, ready = false, loaded = null;
-let offset = 0, bestRtt = Infinity, localPaused = false, dragging = false, pausing = false, lastSeek = 0, retry;
+const sid = rid(16), seen = new Set(), guests = new Map();
+let me = "", net = [], key, topic, lastHost = 0, player, ready = false, loaded = null;
+let offset = 0, bestRtt = Infinity, localPaused = false, dragging = false, pausing = false, lastSeek = 0;
 
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 let msgTimer;
@@ -186,74 +188,106 @@ function command(c, who, trusted){
   }
   publish();
 }
-function send(m){ for (const c of conns.values()) if (c.conn.open) c.conn.send(m); }
+function send(m){ if (guests.size) transmit(m); }
 function publish(measure = true){
   if (measure && ready && loaded === S.cur && S.cur) {
     S.pos = player.getCurrentTime() || 0;
     S.running = S.playing && player.getPlayerState() === 1;
   }
   S.at = Date.now();
-  S.people = [me + " (host)", ...[...conns.values()].filter(c => c.name).map(c => c.name)];
+  S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
   store.set("host", { code, S });
   send({ t: "state", S });
   render(); follow();
 }
 function act(c){
   if (isHost) command(c, me, true);
-  else if (hostConn && hostConn.open) hostConn.send(c);
+  else if (online() && hostAlive()) transmit(c);
   else toast("Belum tersambung ke host.");
 }
 
 /* ---------- Koneksi ---------- */
 function status(t){ $("status").textContent = t; }
-function connect(){
-  clearTimeout(retry);
-  if (peer) peer.destroy();
-  const p = peer = isHost ? new Peer(PREFIX + code, window.PEER_OPTS || {}) : new Peer(window.PEER_OPTS || {});
-  const again = () => { if (p !== peer) return; clearTimeout(retry); retry = setTimeout(connect, 4000); };
-  p.on("open", () => { if (isHost) { status("Room siap. Kirim link ke temanmu."); publish(); } else join(p, again); });
-  p.on("disconnected", () => { if (p === peer && !p.destroyed) setTimeout(() => { if (p === peer && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
-  p.on("error", e => {
-    if (p !== peer) return;
-    if (e.type === "peer-unavailable") status("Room belum ditemukan. Pastikan tab host terbuka. Mencoba lagi…");
-    else if (e.type === "browser-incompatible") { status("Browser ini tidak mendukung koneksi langsung."); return; }
-    else status("Koneksi terganggu. Mencoba lagi…");
-    if (!isHost || !p.open) again();
-  });
-  if (isHost) p.on("connection", conn => {
-    if (conns.size >= 20) { conn.close(); return; }
-    const c = { conn, name: "" };
-    conns.set(conn.connectionId, c);
-    conn.on("data", d => {
-      if (!d || typeof d !== "object") return;
-      if (d.t === "ping") conn.send({ t: "pong", a: d.a, h: Date.now() });
-      else if (d.t === "hello") { c.name = String(d.name || "Tamu").slice(0, 24); status("Tersambung"); publish(); }
-      else if (c.name) command(d, c.name, false);
-    });
-    const bye = () => { if (conns.delete(conn.connectionId)) publish(); };
-    conn.on("close", bye); conn.on("error", bye);
+const online = () => net.some(c => c.connected);
+const hostAlive = () => Date.now() - lastHost < 12000;
+// Kunci enkripsi dan nama kanal diturunkan dari kode room, jadi server perantara tidak bisa membaca isinya.
+async function secrets(){
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("dengarbareng-v2"), iterations: 200000 }, base, 512));
+  key = await crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["encrypt", "decrypt"]);
+  topic = "dengarbareng/" + Array.from(bits.slice(32, 48), b => b.toString(16).padStart(2, "0")).join("");
+}
+// Arah pesan ikut diautentikasi: "h" menuju host, "g" menuju tamu.
+const seal = (iv, dir) => ({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(dir) });
+async function transmit(m, to){
+  const dir = isHost ? "g" : "h", iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = new TextEncoder().encode(JSON.stringify({ i: rid(16), from: sid, name: me, to, m }));
+  const data = new Uint8Array(await crypto.subtle.encrypt(seal(iv, dir), key, body));
+  const out = new Uint8Array(12 + data.length); out.set(iv); out.set(data, 12);
+  const qos = m.t === "state" || m.t === "ping" || m.t === "pong" ? 0 : 1;
+  for (const c of net) if (c.connected) c.publish(topic + "/" + dir, out, { qos });
+}
+async function receive(raw){
+  let d;
+  try {
+    const u = new Uint8Array(raw);
+    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(seal(u.slice(0, 12), isHost ? "h" : "g"), key, u.slice(12))));
+  } catch { return; }
+  if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid)) return;
+  // Pesan yang sama datang dari dua server; proses sekali saja.
+  if (seen.has(d.i)) return;
+  seen.add(d.i); if (seen.size > 2000) seen.delete(seen.values().next().value);
+  if (isHost) fromGuest(String(d.from), String(d.name || "Tamu").slice(0, 24), d.m); else fromHost(d.m);
+}
+function fromGuest(id, name, m){
+  if (m.t === "bye") { if (guests.delete(id)) publish(); return; }
+  let g = guests.get(id);
+  if (!g) {
+    if (guests.size >= 20) return;
+    guests.set(id, g = { name }); g.last = Date.now(); publish();
+  }
+  g.last = Date.now();
+  if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
+  else command(m, g.name, false);
+}
+function fromHost(m){
+  lastHost = Date.now();
+  if (m.t === "pong") {
+    const rtt = Date.now() - m.a;
+    if (rtt <= bestRtt) { bestRtt = rtt; offset = m.h + rtt / 2 - Date.now(); }
+  } else if (m.t === "chat") showChat(m);
+  else if (m.t === "state" && m.S && Array.isArray(m.S.items) && m.S.at >= S.at) { S = m.S; render(); follow(); }
+  showStatus();
+}
+function showStatus(){
+  if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
+  else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
+  else status(hostAlive() ? "Tersambung" : "Menunggu host. Pastikan tab pembuat room terbuka.");
+}
+async function connect(){
+  await secrets();
+  net = BROKERS.map(url => {
+    const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false });
+    c.on("connect", () => c.subscribe(topic + (isHost ? "/h" : "/g"), { qos: 1 }, () => {
+      if (isHost) publish(); else for (let i = 0; i < 5; i++) setTimeout(ping, i * 250);
+      showStatus();
+    }));
+    c.on("message", (t, raw) => receive(raw));
+    c.on("error", () => {});
+    c.on("close", () => { c.tried = true; showStatus(); });
+    return c;
   });
 }
-function join(p, again){
-  const c = hostConn = p.connect(PREFIX + code, { reliable: true });
-  const limit = setTimeout(() => { if (!c.open) { status("Belum berhasil tersambung. Mencoba lagi…"); again(); } }, 15000);
-  c.on("open", () => {
-    clearTimeout(limit); bestRtt = Infinity; status("Tersambung");
-    c.send({ t: "hello", name: me });
-    for (let i = 0; i < 5; i++) setTimeout(ping, i * 250);
-  });
-  c.on("data", d => {
-    if (!d || typeof d !== "object") return;
-    if (d.t === "pong") {
-      const rtt = Date.now() - d.a;
-      if (rtt <= bestRtt) { bestRtt = rtt; offset = d.h + rtt / 2 - Date.now(); }
-    } else if (d.t === "chat") showChat(d);
-    else if (d.t === "state" && d.S && Array.isArray(d.S.items)) { S = d.S; render(); follow(); }
-  });
-  c.on("close", () => { clearTimeout(limit); if (c === hostConn && p === peer) { status("Host terputus. Mencoba lagi…"); again(); } });
+function ping(){ if (online()) transmit({ t: "ping", a: Date.now() }); }
+function beat(){
+  if (isHost) {
+    // Batas longgar karena browser memperlambat tab di latar belakang.
+    for (const [id, g] of guests) if (Date.now() - g.last > 75000) guests.delete(id);
+    publish();
+  } else { ping(); follow(); }
+  showStatus();
 }
-function ping(){ if (hostConn && hostConn.open) hostConn.send({ t: "ping", a: Date.now() }); }
-
+addEventListener("pagehide", () => { if (!isHost && online()) transmit({ t: "bye" }); });
 /* ---------- Pemutar ---------- */
 function loadPlayer(){
   window.onYouTubeIframeAPIReady = () => {
@@ -356,12 +390,12 @@ $("enter").onsubmit = e => {
   if (!hosted) return;
   me = $("name").value.trim().slice(0, 24); if (!me) return;
   try { localStorage.setItem("name", me); } catch {}
-  if (typeof Peer === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
+  if (typeof mqtt === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
   try { history.replaceState(null, "", "#room=" + code); } catch { location.hash = "room=" + code; }
   $("lobby").hidden = true; $("room").hidden = false; $("lockRow").hidden = !isHost;
-  render(); loadPlayer(); connect();
+  render(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
-  setInterval(() => { if (isHost) publish(); else { ping(); follow(); } }, 2000);
+  setInterval(beat, 2000);
   setInterval(() => bestRtt = Infinity, 60000);
 };
 $("share").onclick = async () => {
