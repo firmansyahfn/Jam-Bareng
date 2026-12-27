@@ -39,8 +39,10 @@ header .dim{flex:1;min-width:150px}
 .vol{flex:1;min-width:150px;display:flex;gap:10px;align-items:center}
 ul{list-style:none;margin:0;padding:0}
 #queue{margin-top:12px}
-#queue li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
-#queue .pick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0}
+#queue li{border-top:1px solid var(--line);padding:6px 0 10px}
+#queue .acts{display:flex;gap:8px;flex-wrap:wrap}
+#queue .acts button{padding:6px 12px}
+#queue .pick{width:100%;text-align:left;background:none;border:0;padding:6px 0}
 #queue .pick span{display:block;overflow-wrap:anywhere}
 #queue .now .t{color:var(--hot);font-weight:650}
 #results{margin-top:10px}
@@ -51,6 +53,14 @@ ul{list-style:none;margin:0;padding:0}
 #chat{height:300px;overflow-y:auto;margin-bottom:10px;border-top:1px solid var(--line);padding-top:8px}
 #chat li{margin-bottom:6px;overflow-wrap:anywhere}
 #chat b{color:var(--hot);font-weight:600}
+#chat .note{color:var(--dim);font-size:.9rem}
+#reacts{display:flex;gap:8px;flex-wrap:wrap}
+#reacts button{font-size:1.3rem;line-height:1;padding:8px 11px}
+#float{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#float div{position:absolute;bottom:70px;text-align:center;font-size:2.2rem;line-height:1.1;animation:rise 3s ease-out forwards}
+#float span{display:block;font-size:.75rem;background:var(--panel);border-radius:6px;padding:2px 6px}
+@keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
+@media(prefers-reduced-motion:reduce){#float div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}}
 aside section{margin-bottom:24px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--ink);padding:10px 16px;border-radius:10px;max-width:90vw}
 #rejoin{width:100%;margin-top:10px}
@@ -88,6 +98,7 @@ aside section{margin-bottom:24px}
       <div class="row ctl">
         <button id="play" class="main">Putar</button>
         <button id="next">Lagu berikutnya</button>
+        <button id="sync">Samakan posisi</button>
         <label class="vol"><span class="dim">Volume</span><input type="range" id="vol" min="0" max="100" value="80"></label>
       </div>
       <section>
@@ -109,13 +120,18 @@ aside section{margin-bottom:24px}
         <label class="check" id="lockRow" hidden><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
       </section>
       <section>
+        <h2>Reaksi</h2>
+        <div id="reacts"></div>
+      </section>
+      <section>
         <h2>Chat</h2>
-        <ul id="chat"></ul>
+        <ul id="chat" aria-live="polite"></ul>
         <form id="say" class="row"><input class="grow" type="text" id="text" maxlength="300" aria-label="Pesan" autocomplete="off"><button>Kirim</button></form>
       </section>
     </aside>
   </div>
 </main>
+<div id="float" aria-hidden="true"></div>
 <div id="msg" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
@@ -128,6 +144,7 @@ const $ = id => document.getElementById(id);
 const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 // API key YouTube Data API v3. Key ini memang terlihat publik, jadi batasi di Google Cloud hanya untuk alamat situs ini.
 const YT_KEY = "AIzaSyBBxQOyb5dquiYR5CHQN_Mg_s5rFphzrI4";
+const EMOJI = ["❤️", "🔥", "😂", "👏", "😭", "🎉"];
 const store = {
   get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
   set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -172,6 +189,10 @@ function command(c, who, trusted){
     if (text) { const m = { t: "chat", who, text }; showChat(m); send(m); }
     return;
   }
+  if (c.t === "react") {
+    if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e }; showReact(m); send(m); }
+    return;
+  }
   if (!trusted && !S.open) return;
   if (c.t === "add") {
     if (!/^[\w-]{11}$/.test(c.id) || S.items.length >= 200) return;
@@ -179,12 +200,25 @@ function command(c, who, trusted){
     S.items.push(item);
     if (!S.cur || S.done) start(item);
     fetch("https://noembed.com/embed?url=https://www.youtube.com/watch?v=" + c.id).then(r => r.json())
-      .then(d => { if (d.title) { item.title = String(d.title).slice(0, 200); publish(); } }).catch(() => {});
+      .then(d => { if (d.title) { item.title = String(d.title).slice(0, 200); publish(); } }).catch(() => {})
+      .then(() => note(who + " menambahkan " + item.title));
   } else if (c.t === "remove") {
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
     if (S.cur === c.k) { advance(); if (S.cur === c.k) S.cur = null; }
     S.items.splice(i, 1);
+  } else if (c.t === "move" || c.t === "after") {
+    const i = S.items.findIndex(x => x.k === c.k);
+    if (i < 0) return;
+    if (c.t === "move") {
+      const j = i + (c.d < 0 ? -1 : 1);
+      if (j < 0 || j >= S.items.length) return;
+      [S.items[i], S.items[j]] = [S.items[j], S.items[i]];
+    } else {
+      if (c.k === S.cur) return;
+      const [x] = S.items.splice(i, 1);
+      S.items.splice(S.items.findIndex(y => y.k === S.cur) + 1, 0, x);
+    }
   } else if (c.t === "pick") { const x = S.items.find(x => x.k === c.k); if (x) start(x); }
   else if (c.t === "next") advance();
   else if (c.t === "play" && S.cur) { if (S.done) start(S.items.find(x => x.k === S.cur)); else S.playing = true; }
@@ -197,6 +231,7 @@ function command(c, who, trusted){
   publish();
 }
 function send(m){ if (guests.size) transmit(m); }
+function note(text){ const m = { t: "note", text }; showNote(m); send(m); }
 function publish(measure = true){
   if (measure && ready && loaded === S.cur && S.cur) {
     S.pos = player.getCurrentTime() || 0;
@@ -227,14 +262,15 @@ async function secrets(){
 }
 // Arah pesan ikut diautentikasi: "h" menuju host, "g" menuju tamu.
 const seal = (iv, dir) => ({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(dir) });
-async function transmit(m, to){
+async function pack(m, to){
   const dir = isHost ? "g" : "h", iv = crypto.getRandomValues(new Uint8Array(12));
   const body = new TextEncoder().encode(JSON.stringify({ i: rid(16), from: sid, name: me, to, m }));
   const data = new Uint8Array(await crypto.subtle.encrypt(seal(iv, dir), key, body));
   const out = new Uint8Array(12 + data.length); out.set(iv); out.set(data, 12);
-  const qos = m.t === "state" || m.t === "ping" || m.t === "pong" ? 0 : 1;
-  for (const c of net) if (c.connected) c.publish(topic + "/" + dir, out, { qos });
+  return out;
 }
+function deliver(out, qos){ for (const c of net) if (c.connected) c.publish(topic + (isHost ? "/g" : "/h"), out, { qos }); }
+async function transmit(m, to){ deliver(await pack(m, to), m.t === "state" || m.t === "ping" || m.t === "pong" ? 0 : 1); }
 async function receive(raw){
   let d;
   try {
@@ -243,27 +279,33 @@ async function receive(raw){
   } catch { return; }
   if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid)) return;
   // Pesan yang sama datang dari dua server; proses sekali saja.
-  if (seen.has(d.i)) return;
+  if (d.m.t !== "bye" && seen.has(d.i)) return;
   seen.add(d.i); if (seen.size > 2000) seen.delete(seen.values().next().value);
   if (isHost) fromGuest(String(d.from), String(d.name || "Tamu").slice(0, 24), d.m); else fromHost(d.m);
 }
 function fromGuest(id, name, m){
-  if (m.t === "bye") { if (guests.delete(id)) publish(); return; }
   let g = guests.get(id);
+  // Koneksi tamu ke satu server putus. Beri 5 detik, siapa tahu ia masih tersambung lewat server lain.
+  if (m.t === "bye") { if (g) g.last = Math.min(g.last, Date.now() - 70000); return; }
   if (!g) {
     if (guests.size >= 20) return;
-    guests.set(id, g = { name }); g.last = Date.now(); publish();
+    guests.set(id, g = { name }); g.last = Date.now(); publish(); note(name + " bergabung");
   }
   g.last = Date.now();
   if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
-  else command(m, g.name, false);
+  else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
+  else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false); }
 }
+function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); } }
 function fromHost(m){
   lastHost = Date.now();
   if (m.t === "pong") {
     const rtt = Date.now() - m.a;
     if (rtt <= bestRtt) { bestRtt = rtt; offset = m.h + rtt / 2 - Date.now(); }
   } else if (m.t === "chat") showChat(m);
+  else if (m.t === "note") showNote(m);
+  else if (m.t === "react") showReact(m);
+  else if (m.t === "sync") { if (!localPaused) resync(); }
   else if (m.t === "state" && m.S && Array.isArray(m.S.items) && m.S.at >= S.at) { S = m.S; render(); follow(); }
   showStatus();
 }
@@ -274,8 +316,10 @@ function showStatus(){
 }
 async function connect(){
   await secrets();
+  // Pesan pamit dititipkan ke server, yang mengirimkannya saat koneksi tamu putus.
+  const will = isHost ? undefined : { topic: topic + "/h", payload: await pack({ t: "bye" }), qos: 0, retain: false };
   net = BROKERS.map(url => {
-    const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false });
+    const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false, will });
     c.on("connect", () => c.subscribe(topic + (isHost ? "/h" : "/g"), { qos: 1 }, () => {
       if (isHost) publish(); else for (let i = 0; i < 5; i++) setTimeout(ping, i * 250);
       showStatus();
@@ -290,12 +334,11 @@ function ping(){ if (online()) transmit({ t: "ping", a: Date.now() }); }
 function beat(){
   if (isHost) {
     // Batas longgar karena browser memperlambat tab di latar belakang.
-    for (const [id, g] of guests) if (Date.now() - g.last > 75000) guests.delete(id);
+    for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish();
   } else { ping(); follow(); }
   showStatus();
 }
-addEventListener("pagehide", () => { if (!isHost && online()) transmit({ t: "bye" }); });
 /* ---------- Pemutar ---------- */
 function loadPlayer(){
   window.onYouTubeIframeAPIReady = () => {
@@ -329,6 +372,12 @@ function follow(){
     if ((S.running && st === 1 && off > .8) || (!S.playing && st === 2 && off > .8)) { lastSeek = Date.now(); player.seekTo(t + (S.running ? .15 : 0), true); }
   }
 }
+function resync(){
+  localPaused = false; $("rejoin").hidden = true;
+  if (!ready || !S.cur) return;
+  if (loaded === S.cur) { player.seekTo(target() + (S.running ? .15 : 0), true); lastSeek = Date.now(); }
+  follow();
+}
 function changed(e){
   if (e.data === 0 && isHost && S.playing && loaded === S.cur) { advance(); publish(false); return; }
   if (e.data === 1) {
@@ -356,24 +405,43 @@ function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("play").textContent = S.playing ? "Jeda" : "Putar";
-  $("play").disabled = !can || !item; $("next").disabled = !can || !item; $("seek").disabled = !can || !item;
+  $("play").disabled = !can || !item; $("next").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
   $("add").querySelector("button").disabled = !can;
   $("people").textContent = S.people.join(", ");
   $("open").checked = S.open;
   const key = JSON.stringify([S.items, S.cur, can]);
   if (key === drawn) return;
   drawn = key;
-  $("queue").replaceChildren(...S.items.map(x => {
+  const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
+  $("queue").replaceChildren(...S.items.map((x, i) => {
     const li = el("li", x.k === S.cur ? "now" : ""), b = el("button", "pick");
     b.append(el("span", "t", x.title), el("span", "dim", (x.k === S.cur ? "Lagu saat ini, dari " : "Dari ") + x.by));
     b.disabled = !can; b.onclick = () => act({ t: "pick", k: x.k });
-    const r = el("button", "", "Hapus"); r.disabled = !can; r.setAttribute("aria-label", "Hapus " + x.title);
-    r.onclick = () => act({ t: "remove", k: x.k });
-    li.append(b, r); return li;
+    const acts = el("div", "acts");
+    const add = (text, label, cmd, off) => {
+      const r = el("button", "", text); r.disabled = !can || off; r.setAttribute("aria-label", label + " " + x.title);
+      r.dataset.f = x.k + text; r.onclick = () => act({ ...cmd, k: x.k }); acts.append(r);
+    };
+    add("↑", "Naikkan", { t: "move", d: -1 }, i === 0);
+    add("↓", "Turunkan", { t: "move", d: 1 }, i === S.items.length - 1);
+    if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, i === at + 1);
+    add("Hapus", "Hapus", { t: "remove" }, false);
+    li.append(b, acts); return li;
   }));
+  // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
+  if (focus) for (const b of $("queue").querySelectorAll("[data-f]")) if (b.dataset.f === focus) b.focus();
 }
 function showChat(m){
-  const li = el("li"); li.append(el("b", "", String(m.who) + ": "), String(m.text));
+  const li = el("li"); li.append(el("b", "", String(m.who) + ": "), String(m.text)); addChat(li);
+}
+function showNote(m){ addChat(el("li", "note", String(m.text))); }
+function showReact(m){
+  if ($("float").children.length >= 30) return;
+  const d = el("div", "", String(m.e)); d.append(el("span", "", String(m.who)));
+  d.style.right = 4 + Math.random() * 30 + "%"; d.onanimationend = () => d.remove();
+  $("float").append(d);
+}
+function addChat(li){
   $("chat").append(li); while ($("chat").children.length > 200) $("chat").firstChild.remove();
   $("chat").scrollTop = 1e9;
 }
@@ -411,6 +479,17 @@ $("share").onclick = async () => {
 };
 $("play").onclick = () => act({ t: S.playing ? "pause" : "play" });
 $("next").onclick = () => act({ t: "next" });
+$("sync").onclick = () => {
+  if (isHost) { publish(); send({ t: "sync" }); toast("Posisi semua tamu disamakan denganmu."); return; }
+  if (!hostAlive()) { toast("Belum tersambung ke host."); return; }
+  resync(); toast("Posisi disamakan dengan host.");
+};
+let lastReact = 0;
+$("reacts").append(...EMOJI.map(e => {
+  const b = el("button", "", e); b.setAttribute("aria-label", "Kirim reaksi " + e);
+  b.onclick = () => { if (Date.now() - lastReact > 300) { lastReact = Date.now(); act({ t: "react", e }); } };
+  return b;
+}));
 $("rejoin").onclick = () => { localPaused = false; $("rejoin").hidden = true; lastSeek = 0; follow(); };
 $("vol").oninput = () => { if (ready) player.setVolume(+$("vol").value); };
 $("seek").oninput = () => { dragging = true; $("t0").textContent = fmt(+$("seek").value); };
