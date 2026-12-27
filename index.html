@@ -39,6 +39,7 @@ header .dim{flex:1;min-width:150px}
 .vol{flex:1;min-width:150px;display:flex;gap:10px;align-items:center}
 ul{list-style:none;margin:0;padding:0}
 #queue{margin-top:12px}
+#votes{margin:-10px 0 20px}
 .songs li{border-top:1px solid var(--line);padding:6px 0 10px}
 .songs .acts{display:flex;gap:8px;flex-wrap:wrap}
 .songs .acts button{padding:6px 12px}
@@ -47,6 +48,7 @@ button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 #lib{max-height:420px;overflow-y:auto;margin-top:12px}
 .tabs{flex-wrap:wrap}
 #queue .pick{width:100%;text-align:left;background:none;border:0;padding:6px 0}
+#queue .pick:disabled{opacity:1}
 #queue .pick span{display:block;overflow-wrap:anywhere}
 #queue .now .t{color:var(--hot);font-weight:650}
 #results{margin-top:10px}
@@ -105,6 +107,7 @@ section{margin-bottom:24px}
         <button id="sync">Samakan posisi</button>
         <label class="vol"><span class="dim">Volume</span><input type="range" id="vol" min="0" max="100" value="80"></label>
       </div>
+      <p class="dim" id="votes" role="status" hidden></p>
       <section>
         <h2>Antrean</h2>
         <form id="add" class="row">
@@ -132,6 +135,7 @@ section{margin-bottom:24px}
         <h2>Di room ini</h2>
         <div id="people"></div>
         <label class="check" id="lockRow" hidden><input type="checkbox" id="open" checked> Tamu boleh mengatur lagu</label>
+        <label class="check" id="voteRow" hidden><input type="checkbox" id="useVote" checked> Tamu melewati lagu lewat vote</label>
       </section>
       <section>
         <h2>Reaksi</h2>
@@ -171,7 +175,7 @@ const saved = store.get("host");
 let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [] };
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [] };
 if (resuming) S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" };
 const sid = rid(16), seen = new Set(), guests = new Map();
 const HOST_GONE = 15000, outbox = new Map(), shown = new Set();
@@ -194,12 +198,22 @@ function videoId(s){
 }
 
 /* ---------- Host: perintah dan siaran ---------- */
-function start(item){ S.cur = item.k; S.playing = true; S.done = false; S.pos = 0; S.running = false; }
+function start(item){ S.cur = item.k; S.playing = true; S.done = false; S.pos = 0; S.running = false; S.votes = []; }
+// Vote lewati: butuh lebih dari separuh orang di room, termasuk host.
+const voting = () => S.vote && !!S.cur && !S.done;
+const need = () => Math.floor(S.people.length / 2) + 1;
+function countVotes(){
+  if (!isHost || !voting()) return;
+  S.votes = S.votes.filter(v => v.id === sid || guests.has(v.id));
+  if (S.votes.length < Math.floor((guests.size + 1) / 2) + 1) return;
+  const x = S.items.find(x => x.k === S.cur);
+  advance(); S.votes = []; publish(); note("Lagu dilewati lewat vote: " + x.title);
+}
 function advance(){
   const n = S.items[S.items.findIndex(x => x.k === S.cur) + 1];
   if (n) start(n); else { S.playing = false; S.done = true; S.running = false; }
 }
-function command(c, who, trusted){
+function command(c, who, trusted, id = sid){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
     const text = String(c.text || "").trim().slice(0, 300);
@@ -210,7 +224,16 @@ function command(c, who, trusted){
     if (EMOJI.includes(c.e)) { const m = { t: "react", who, e: c.e }; showReact(m); send(m); }
     return;
   }
+  if (c.t === "vote") {
+    // Vote untuk lagu yang sudah lewat diabaikan.
+    if (!voting() || c.k !== S.cur) return;
+    S.votes = S.votes.filter(v => v.id !== id);
+    if (c.on) S.votes.push({ id, name: who });
+    publish(); countVotes(); return;
+  }
   if (!trusted && !S.open) return;
+  // Selama mode vote aktif, tamu tidak bisa melewati lagu dengan cara lain.
+  if (!trusted && voting() && (c.t === "next" || c.t === "pick" || (c.t === "remove" && c.k === S.cur))) return;
   if (c.t === "add") {
     if (!/^[\w-]{11}$/.test(c.id) || S.items.length >= 200) return;
     const item = { k: rid(8), id: c.id, title: "Video " + c.id, by: who };
@@ -279,7 +302,7 @@ function act(c){
   else {
     // Perintah lama yang sudah digantikan tidak perlu diulang.
     const kind = t => t === "play" || t === "pause" ? "play" : t;
-    if (kind(c.t) === "play" || c.t === "seek") for (const [i, o] of outbox) if (kind(o.c.t) === kind(c.t)) outbox.delete(i);
+    if (kind(c.t) === "play" || c.t === "seek" || c.t === "vote") for (const [i, o] of outbox) if (kind(o.c.t) === kind(c.t)) outbox.delete(i);
     const i = rid(16); outbox.set(i, { c, n: 0 }); push(i);
   }
 }
@@ -347,9 +370,9 @@ function fromGuest(id, name, m){
   g.last = Date.now();
   if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
-  else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false); }
+  else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false, id); }
 }
-function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); } }
+function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); countVotes(); } }
 function fromHost(from, m){
   if (m.t === "state") {
     if (!m.S || !Array.isArray(m.S.items) || !Array.isArray(m.S.roster) || !Number.isInteger(m.S.term)) return;
@@ -378,7 +401,7 @@ function accept(from, next){
     toast(String(next.hostName) + " sekarang jadi host.");
   }
   const first = !S.host;
-  resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], host: from };
+  resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], votes: Array.isArray(next.votes) ? next.votes : [], host: from };
   // Yang baru masuk tidak melihat chat sebelum ia datang.
   if (first) for (const m of S.log) shown.add(m.k); else showLog();
   if (moved) for (const [i, o] of outbox) if (o.c.t !== "add" && o.c.t !== "chat") outbox.delete(i);
@@ -401,7 +424,7 @@ function promote(){
   const waiting = [...outbox.values()]; outbox.clear();
   for (const o of waiting) if (o.c.t === "add" || o.c.t === "chat") command(o.c, me, true);
   if (!resumed) { note(old + " terputus. " + me + " sekarang jadi host."); toast("Kamu sekarang jadi host."); }
-  showStatus();
+  countVotes(); showStatus();
 }
 function elect(){
   const now = Date.now();
@@ -413,7 +436,7 @@ function elect(){
   const i = S.roster.findIndex(r => r.id === sid), rank = i < 0 ? S.roster.length : i;
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
 }
-function showRole(){ $("lockRow").hidden = !isHost; }
+function showRole(){ $("lockRow").hidden = $("voteRow").hidden = !isHost; }
 function showStatus(){
   if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
   else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
@@ -512,18 +535,24 @@ function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
   $("title").textContent = item ? item.title : "Belum ada lagu";
   $("play").textContent = S.playing ? "Jeda" : "Putar";
-  $("play").disabled = !can || !item; $("next").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
+  $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
   $("add").querySelector("button").disabled = !can;
   $("people").textContent = S.people.join(", ");
-  $("open").checked = S.open;
-  const key = JSON.stringify([S.items, S.cur, can, songs("favorites").map(x => x.id)]);
+  $("open").checked = S.open; $("useVote").checked = S.vote;
+  const byVote = !isHost && voting(), mine = S.votes.some(v => v.id === sid);
+  $("next").textContent = !byVote ? "Lagu berikutnya" : mine ? "Batalkan vote" : "Vote lewati";
+  $("next").disabled = !item || (!byVote && !can);
+  if (byVote) $("next").setAttribute("aria-pressed", mine); else $("next").removeAttribute("aria-pressed");
+  const line = voting() && S.votes.length ? "Vote lewati: " + S.votes.length + " dari " + need() + " yang dibutuhkan (" + S.votes.map(v => v.name).join(", ") + ")" : "";
+  $("votes").hidden = !line; if ($("votes").textContent !== line) $("votes").textContent = line;
+  const key = JSON.stringify([S.items, S.cur, can, byVote, songs("favorites").map(x => x.id)]);
   if (key === drawn) return;
   drawn = key; fixTitles();
   const focus = document.activeElement && document.activeElement.dataset.f, at = S.items.findIndex(x => x.k === S.cur);
   $("queue").replaceChildren(...S.items.map((x, i) => {
     const li = el("li", x.k === S.cur ? "now" : ""), b = el("button", "pick");
     b.append(el("span", "t", x.title), el("span", "dim", (x.k === S.cur ? "Lagu saat ini, dari " : "Dari ") + x.by));
-    b.disabled = !can; b.onclick = () => act({ t: "pick", k: x.k });
+    b.disabled = !can || byVote; b.onclick = () => act({ t: "pick", k: x.k });
     const acts = el("div", "acts");
     const add = (text, label, cmd, off) => {
       const r = el("button", "", text); r.disabled = !can || off; r.setAttribute("aria-label", label + " " + x.title);
@@ -533,7 +562,7 @@ function render(){
     add("↓", "Turunkan", { t: "move", d: 1 }, i === S.items.length - 1);
     if (x.k !== S.cur) add("Putar setelah ini", "Putar setelah lagu ini:", { t: "after" }, i === at + 1);
     const fav = star(x); fav.dataset.f = x.k + "fav"; acts.append(fav);
-    add("Hapus", "Hapus", { t: "remove" }, false);
+    add("Hapus", "Hapus", { t: "remove" }, byVote && x.k === S.cur);
     li.append(b, acts); return li;
   }));
   // Daftar digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
@@ -587,7 +616,7 @@ $("share").onclick = async () => {
   try { await navigator.clipboard.writeText(location.href); toast("Link disalin."); } catch { prompt("Salin link ini:", location.href); }
 };
 $("play").onclick = () => act({ t: S.playing ? "pause" : "play" });
-$("next").onclick = () => act({ t: "next" });
+$("next").onclick = () => act(!isHost && voting() ? { t: "vote", k: S.cur, on: !S.votes.some(v => v.id === sid) } : { t: "next" });
 $("sync").onclick = () => {
   if (isHost) { publish(); send({ t: "sync" }); toast("Posisi semua tamu disamakan denganmu."); return; }
   if (!hostAlive()) { toast("Belum tersambung ke host."); return; }
@@ -604,6 +633,7 @@ $("vol").oninput = () => { if (ready) player.setVolume(+$("vol").value); };
 $("seek").oninput = () => { dragging = true; $("t0").textContent = fmt(+$("seek").value); };
 $("seek").onchange = () => { dragging = false; act({ t: "seek", pos: +$("seek").value }); };
 $("open").onchange = () => { S.open = $("open").checked; publish(); };
+$("useVote").onchange = () => { S.vote = $("useVote").checked; S.votes = []; publish(); };
 /* ---------- Favorit dan riwayat: hanya tersimpan di perangkat ini ---------- */
 const LIMIT = { favorites: 300, history: 100 };
 let tab = "favorites";
