@@ -138,6 +138,7 @@ aside section{margin-bottom:24px}
 <script>
 "use strict";
 // Host menyimpan state room. Tamu mengirim perintah, host menyiarkan state.
+// Kalau host hilang, tamu terlama mengambil alih dengan nomor giliran (term) lebih tinggi. Term tertinggi selalu menang.
 // Audio tidak pernah dikirim: tiap device memutar langsung dari YouTube.
 const $ = id => document.getElementById(id);
 // Pesan dikirim lewat dua server MQTT publik sekaligus; kalau satu mati, yang lain tetap jalan.
@@ -153,13 +154,15 @@ const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abc
 const hash = new URLSearchParams(location.hash.slice(1)).get("room") || "";
 let code = /^[a-z0-9]{10}$/.test(hash) ? hash : "";
 const saved = store.get("host");
-const isHost = !code || !!(saved && saved.code === code);
+let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false };
-if (isHost && saved && saved.code === code) { S = { ...S, ...saved.S, playing: false, running: false, people: [] }; }
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [] };
+if (resuming) S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" };
 const sid = rid(16), seen = new Set(), guests = new Map();
-let me = "", net = [], key, topic, lastHost = 0, player, ready = false, loaded = null;
+const HOST_GONE = 15000, outbox = new Map(), shown = new Set();
+if (isHost) { S.term = 1; S.host = sid; }
+let me = "", net = [], key, topic, lastHost = 0, graceFrom = 0, lastBeat = 0, lastAssert = 0, player, ready = false, loaded = null;
 let offset = 0, bestRtt = Infinity, localPaused = false, dragging = false, pausing = false, lastSeek = 0;
 
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
@@ -186,7 +189,7 @@ function command(c, who, trusted){
   if (!c || typeof c !== "object") return;
   if (c.t === "chat") {
     const text = String(c.text || "").trim().slice(0, 300);
-    if (text) { const m = { t: "chat", who, text }; showChat(m); send(m); }
+    if (text) record(who, text);
     return;
   }
   if (c.t === "react") {
@@ -199,9 +202,7 @@ function command(c, who, trusted){
     const item = { k: rid(8), id: c.id, title: "Video " + c.id, by: who };
     S.items.push(item);
     if (!S.cur || S.done) start(item);
-    fetch("https://noembed.com/embed?url=https://www.youtube.com/watch?v=" + c.id).then(r => r.json())
-      .then(d => { if (d.title) { item.title = String(d.title).slice(0, 200); publish(); } }).catch(() => {})
-      .then(() => note(who + " menambahkan " + item.title));
+    fetchTitle(item).then(() => note(who + " menambahkan " + item.title));
   } else if (c.t === "remove") {
     const i = S.items.findIndex(x => x.k === c.k);
     if (i < 0) return;
@@ -230,23 +231,50 @@ function command(c, who, trusted){
   }
   publish();
 }
-function send(m){ if (guests.size) transmit(m); }
-function note(text){ const m = { t: "note", text }; showNote(m); send(m); }
+function fetchTitle(item){
+  return fetch("https://noembed.com/embed?url=https://www.youtube.com/watch?v=" + item.id).then(r => r.json())
+    .then(d => { if (d.title) { item.title = String(d.title).slice(0, 200); publish(); } }).catch(() => {});
+}
+function send(m){ transmit(m); }
+// Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
+function record(who, text){
+  S.log = [...S.log, { k: rid(8), who, text }].slice(-12);
+  showLog(); publish();
+}
+function note(text){ if (isHost) record("", text); }
+function showLog(){
+  for (const m of S.log) if (!shown.has(m.k)) { shown.add(m.k); if (m.who) showChat(m); else showNote(m); }
+}
 function publish(measure = true){
+  if (!isHost) return;
   if (measure && ready && loaded === S.cur && S.cur) {
     S.pos = player.getCurrentTime() || 0;
     S.running = S.playing && player.getPlayerState() === 1;
   }
   S.at = Date.now();
   S.people = [me + " (host)", ...[...guests.values()].map(g => g.name)];
+  S.roster = [...guests].map(([id, g]) => ({ id, name: g.name })); S.hostName = me;
   store.set("host", { code, S });
   send({ t: "state", S });
   render(); follow();
 }
 function act(c){
   if (isHost) command(c, me, true);
-  else if (online() && hostAlive()) transmit(c);
-  else toast("Belum tersambung ke host.");
+  else if (!online() || !hostAlive()) toast("Belum tersambung ke host.");
+  else if (c.t === "react") transmit(c);
+  else {
+    // Perintah lama yang sudah digantikan tidak perlu diulang.
+    const kind = t => t === "play" || t === "pause" ? "play" : t;
+    if (kind(c.t) === "play" || c.t === "seek") for (const [i, o] of outbox) if (kind(o.c.t) === kind(c.t)) outbox.delete(i);
+    const i = rid(16); outbox.set(i, { c, n: 0 }); push(i);
+  }
+}
+// Ulangi perintah sampai host mengonfirmasi. ID-nya tetap sama, jadi host hanya menjalankannya sekali.
+function push(i){
+  const o = outbox.get(i);
+  if (!o) return;
+  if (o.n++ >= 8) { outbox.delete(i); toast("Perintah belum sampai ke host. Coba lagi."); return; }
+  transmit(o.c, undefined, i); setTimeout(push, 1000, i);
 }
 
 /* ---------- Koneksi ---------- */
@@ -262,31 +290,42 @@ async function secrets(){
 }
 // Arah pesan ikut diautentikasi: "h" menuju host, "g" menuju tamu.
 const seal = (iv, dir) => ({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(dir) });
-async function pack(m, to){
-  const dir = isHost ? "g" : "h", iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = new TextEncoder().encode(JSON.stringify({ i: rid(16), from: sid, name: me, to, m }));
+async function pack(m, to, dir, i = rid(16)){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = new TextEncoder().encode(JSON.stringify({ i, from: sid, name: me, to, m }));
   const data = new Uint8Array(await crypto.subtle.encrypt(seal(iv, dir), key, body));
   const out = new Uint8Array(12 + data.length); out.set(iv); out.set(data, 12);
   return out;
 }
-function deliver(out, qos){ for (const c of net) if (c.connected) c.publish(topic + (isHost ? "/g" : "/h"), out, { qos }); }
-async function transmit(m, to){ deliver(await pack(m, to), m.t === "state" || m.t === "ping" || m.t === "pong" ? 0 : 1); }
-async function receive(raw){
+async function transmit(m, to, i){
+  if (!key) return;
+  const dir = isHost ? "g" : "h", out = await pack(m, to, dir, i), qos = m.t === "state" || m.t === "ping" || m.t === "pong" ? 0 : 1;
+  for (const c of net) if (c.connected) c.publish(topic + "/" + dir, out, { qos });
+}
+async function receive(dir, raw){
   let d;
   try {
     const u = new Uint8Array(raw);
-    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(seal(u.slice(0, 12), isHost ? "h" : "g"), key, u.slice(12))));
+    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(seal(u.slice(0, 12), dir), key, u.slice(12))));
   } catch { return; }
-  if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid)) return;
+  if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid) || d.from === sid) return;
+  if (dir === "h" && isHost && d.m.t !== "ping" && d.m.t !== "react") transmit({ t: "ack", i: d.i }, String(d.from));
   // Pesan yang sama datang dari dua server; proses sekali saja.
   if (d.m.t !== "bye" && seen.has(d.i)) return;
   seen.add(d.i); if (seen.size > 2000) seen.delete(seen.values().next().value);
-  if (isHost) fromGuest(String(d.from), String(d.name || "Tamu").slice(0, 24), d.m); else fromHost(d.m);
+  const from = String(d.from);
+  if (d.m.t === "bye") gone(from);
+  else if (dir === "g") fromHost(from, d.m);
+  else if (isHost) fromGuest(from, String(d.name || "Tamu").slice(0, 24), d.m);
+}
+// Koneksi seseorang ke satu server putus. Beri 5 detik, siapa tahu ia masih tersambung lewat server lain.
+function gone(id){
+  const g = guests.get(id);
+  if (isHost) { if (g) g.last = Math.min(g.last, Date.now() - 70000); }
+  else if (id === S.host) lastHost = Math.min(lastHost, Date.now() - HOST_GONE + 5000);
 }
 function fromGuest(id, name, m){
   let g = guests.get(id);
-  // Koneksi tamu ke satu server putus. Beri 5 detik, siapa tahu ia masih tersambung lewat server lain.
-  if (m.t === "bye") { if (g) g.last = Math.min(g.last, Date.now() - 70000); return; }
   if (!g) {
     if (guests.size >= 20) return;
     guests.set(id, g = { name }); g.last = Date.now(); publish(); note(name + " bergabung");
@@ -297,34 +336,86 @@ function fromGuest(id, name, m){
   else { if (m.t === "react") g.react = Date.now(); command(m, g.name, false); }
 }
 function leave(id){ const g = guests.get(id); if (g) { guests.delete(id); publish(); note(g.name + " keluar"); } }
-function fromHost(m){
+function fromHost(from, m){
+  if (m.t === "state") {
+    if (!m.S || !Array.isArray(m.S.items) || !Array.isArray(m.S.roster) || !Number.isInteger(m.S.term)) return;
+    const newer = m.S.term > S.term || (m.S.term === S.term && from !== S.host && (!S.host || from < S.host));
+    // Host lama yang kembali diberi tahu bahwa room sudah punya host baru.
+    if (isHost && !newer) { if (Date.now() - lastAssert > 500) { lastAssert = Date.now(); publish(); } return; }
+    if (newer || (from === S.host && m.S.term === S.term && m.S.at >= S.at)) accept(from, m.S);
+    if (from === S.host) lastHost = Date.now();
+    showStatus(); return;
+  }
+  if (isHost || from !== S.host) return;
   lastHost = Date.now();
   if (m.t === "pong") {
     const rtt = Date.now() - m.a;
     if (rtt <= bestRtt) { bestRtt = rtt; offset = m.h + rtt / 2 - Date.now(); }
-  } else if (m.t === "chat") showChat(m);
-  else if (m.t === "note") showNote(m);
+  } else if (m.t === "ack") outbox.delete(m.i);
   else if (m.t === "react") showReact(m);
   else if (m.t === "sync") { if (!localPaused) resync(); }
-  else if (m.t === "state" && m.S && Array.isArray(m.S.items) && m.S.at >= S.at) { S = m.S; render(); follow(); }
   showStatus();
 }
+function accept(from, next){
+  const moved = from !== S.host;
+  if (isHost) {
+    isHost = false; guests.clear(); store.set("host", null); showRole();
+    for (const c of net) if (c.connected) c.unsubscribe(topic + "/h");
+    toast(String(next.hostName) + " sekarang jadi host.");
+  }
+  const first = !S.host;
+  resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], host: from };
+  // Yang baru masuk tidak melihat chat sebelum ia datang.
+  if (first) for (const m of S.log) shown.add(m.k); else showLog();
+  if (moved) for (const [i, o] of outbox) if (o.c.t !== "add" && o.c.t !== "chat") outbox.delete(i);
+  // Jam tiap perangkat berbeda, jadi selisihnya diukur ulang terhadap host baru.
+  if (moved) { bestRtt = Infinity; lastSeek = Date.now(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 250); }
+  render(); follow();
+}
+function promote(){
+  const resumed = resuming, old = S.hostName, now = Date.now();
+  S.pos = target(); offset = 0; resuming = false; isHost = true;
+  localPaused = false; $("rejoin").hidden = true;
+  S.term++; S.host = sid; guests.clear();
+  if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now });
+  for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
+  showRole();
+  for (const m of S.log) shown.add(m.k);
+  // Lagu bisa saja habis saat room belum punya host.
+  if (S.playing && ready && loaded === S.cur && player.getPlayerState() === 0) { advance(); publish(false); } else publish();
+  for (const x of S.items) if (x.title === "Video " + x.id) fetchTitle(x);
+  const waiting = [...outbox.values()]; outbox.clear();
+  for (const o of waiting) if (o.c.t === "add" || o.c.t === "chat") command(o.c, me, true);
+  if (!resumed) { note(old + " terputus. " + me + " sekarang jadi host."); toast("Kamu sekarang jadi host."); }
+  showStatus();
+}
+function elect(){
+  const now = Date.now();
+  // Setelah offline atau tab dibekukan, dengarkan dulu sebelum menyimpulkan host hilang.
+  if (!online() || now - lastBeat > 6000) graceFrom = now;
+  lastBeat = now;
+  if (resuming) { if (now - graceFrom > 4000) promote(); return; }
+  if (!S.term) return;
+  const i = S.roster.findIndex(r => r.id === sid), rank = i < 0 ? S.roster.length : i;
+  if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
+}
+function showRole(){ $("lockRow").hidden = !isHost; }
 function showStatus(){
   if (!online()) status(net.some(c => c.tried) ? "Koneksi terganggu. Mencoba lagi…" : "Menghubungkan…");
   else if (isHost) status(guests.size ? "Tersambung" : "Room siap. Kirim link ke temanmu.");
-  else status(hostAlive() ? "Tersambung" : "Menunggu host. Pastikan tab pembuat room terbuka.");
+  else status(hostAlive() ? "Tersambung" : resuming ? "Mengecek room…" : S.term ? "Host terputus. Memilih host baru…" : "Menunggu host. Pastikan tab pembuat room terbuka.");
 }
 async function connect(){
   await secrets();
-  // Pesan pamit dititipkan ke server, yang mengirimkannya saat koneksi tamu putus.
-  const will = isHost ? undefined : { topic: topic + "/h", payload: await pack({ t: "bye" }), qos: 0, retain: false };
+  // Pesan pamit dititipkan ke server, yang mengirimkannya saat koneksi perangkat ini putus.
+  const will = { topic: topic + "/g", payload: await pack({ t: "bye" }, undefined, "g"), qos: 0, retain: false };
   net = BROKERS.map(url => {
-    const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false, will });
-    c.on("connect", () => c.subscribe(topic + (isHost ? "/h" : "/g"), { qos: 1 }, () => {
+    const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false, resubscribe: false, will });
+    c.on("connect", () => c.subscribe(isHost ? [topic + "/g", topic + "/h"] : topic + "/g", { qos: 1 }, () => {
       if (isHost) publish(); else for (let i = 0; i < 5; i++) setTimeout(ping, i * 250);
       showStatus();
     }));
-    c.on("message", (t, raw) => receive(raw));
+    c.on("message", (t, raw) => receive(t.slice(-1), raw));
     c.on("error", () => {});
     c.on("close", () => { c.tried = true; showStatus(); });
     return c;
@@ -336,7 +427,7 @@ function beat(){
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish();
-  } else { ping(); follow(); }
+  } else { ping(); follow(); elect(); }
   showStatus();
 }
 /* ---------- Pemutar ---------- */
@@ -453,7 +544,8 @@ function tick(){
 }
 
 /* ---------- Interaksi ---------- */
-if (!isHost) { $("go").textContent = "Gabung room"; $("intro").textContent = "Kamu diundang untuk mendengarkan bareng."; }
+if (resuming) { $("go").textContent = "Masuk lagi"; $("intro").textContent = "Kamu tadi ada di room ini."; }
+else if (!isHost) { $("go").textContent = "Gabung room"; $("intro").textContent = "Kamu diundang untuk mendengarkan bareng."; }
 try { $("name").value = localStorage.getItem("name") || ""; } catch {}
 // Pratinjau chat dan file lokal tidak punya alamat web: link undangan dan YouTube tidak akan jalan.
 const hosted = /^https?:$/.test(location.protocol);
@@ -468,7 +560,7 @@ $("enter").onsubmit = e => {
   try { localStorage.setItem("name", me); } catch {}
   if (typeof mqtt === "undefined") { toast("Pustaka koneksi gagal dimuat. Muat ulang halaman."); return; }
   try { history.replaceState(null, "", "#room=" + code); } catch { location.hash = "room=" + code; }
-  $("lobby").hidden = true; $("room").hidden = false; $("lockRow").hidden = !isHost;
+  $("lobby").hidden = true; $("room").hidden = false; showRole();
   render(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
   setInterval(beat, 2000);
