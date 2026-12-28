@@ -206,10 +206,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}
 .video>#idle>.sky{right:22px;top:18px;width:min(36%,230px);z-index:0}
 .video>#idle>:not(.sky){position:relative;z-index:1}
-/* Panggung: bukit kecil di kaki pet, bayangan, dan lampu sorot saat semua joget kompak. Semuanya di dalam .stand, jadi tidak pernah naik ke video. */
-.floor{position:absolute;z-index:-1;right:-22px;bottom:-14px;width:160px;height:44px;pointer-events:none;color:color-mix(in srgb,#fff 30%,var(--room));background:linear-gradient(currentColor 35%,transparent 88%);border-radius:50%}
-.many>.floor{left:-24px;right:-24px;bottom:-6px;width:auto;height:50px;border-radius:50% 50% 0 0/14px 14px 0 0}
-.stand:not(.many):has(.none)>.floor{display:none}
+/* Panggung: bayangan di kaki pet dan lampu sorot saat semua joget kompak. Semuanya di dalam .stand, jadi tidak pernah naik ke video. */
 .stand .sh,.sit .sh{opacity:.2}.pet .sh{transform-origin:60px 127px;transition:transform 1.2s ease}.asleep:not([data-react]) .sh{transform:translateX(-4px) scale(1.7,1)}
 .lights{position:absolute;z-index:-1;inset:0 -12px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 .sync>.lights{opacity:1}
@@ -224,7 +221,6 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes p-talk{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1.05)}10%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 /* Pet sendiri duduk menunggu di room yang masih kosong. */
 .video>#idle>#wait{position:absolute;z-index:0;right:44px;bottom:20px;width:min(150px,17vh,21%);pointer-events:none}
-#wait::before{content:"";position:absolute;z-index:-1;left:-32px;right:-32px;bottom:-16px;height:44px;background:linear-gradient(color-mix(in srgb,#fff 30%,var(--room)) 35%,transparent 88%);border-radius:50%}
 #wait svg{display:block;width:100%;overflow:visible}
 .sit .bd{transform:translateY(7px);animation:p-wait 2.4s ease-in-out infinite alternate}.sit .ft{transform:scale(1.4,1.15)}
 .sit .hd{animation:p-look 9s ease-in-out infinite}.sit .tl{animation:p-wag 1.1s ease-in-out infinite alternate}
@@ -235,7 +231,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes p-look{0%,38%,100%{transform:none}46%,64%{transform:rotate(9deg) translateY(-1px)}74%,90%{transform:rotate(-7deg)}}
 #pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
 #mine:has(.none){width:auto;margin:0 0 10px}#pet.none{padding:6px 14px;background:var(--panel);font-size:.9rem}
-.empty .stand,#room[data-tab=chat] :is(#mine,.peer,.rest,.sky,.floor,.lights,#wait){display:none}
+.empty .stand,#room[data-tab=chat] :is(#mine,.peer,.rest,.sky,.lights,#wait){display:none}
 /* Kalau ada pet orang lain, semuanya berjajar di bawah judul. --n: jumlah yang tampil. */
 #crew{display:contents}
 .stand.many{flex-wrap:wrap;gap:0 6px}
@@ -689,7 +685,6 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] :is(#from,.oldFrom,#memo,.oldMemo),[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
   .video>#idle{min-height:385px;padding:20px 16px;align-content:start}
   .video>#idle>#wait{right:34px;bottom:18px;width:92px}
-  .stand:not(.many)>.floor{width:136px;right:-18px}
   #idle button{padding-inline:17px}
   [data-tab=chat] .video>#idle{min-height:200px;align-content:center;gap:6px}
   [data-tab=chat] #idle b{font-size:1.9rem;max-width:none}
@@ -768,7 +763,6 @@ details[open]>summary{margin-bottom:8px}
         <p class="dim" id="from"></p>
         <p id="memo" hidden></p></div>
         <div class="sky" aria-hidden="true"></div>
-        <div class="floor" aria-hidden="true"></div>
         <div class="lights" aria-hidden="true"><i style="--x:20%;--d:0s"></i><i style="--x:50%;--d:-1.7s"></i><i style="--x:80%;--d:-3.4s"></i></div>
         <div id="mine"><button id="pet" type="button"></button><button id="petEdit" type="button" aria-haspopup="dialog" title="Ganti pet">Ganti pet</button></div>
         <div id="crew" aria-hidden="true"></div>
