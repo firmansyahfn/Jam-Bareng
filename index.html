@@ -250,6 +250,14 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 /* Baru 2 atau 3 orang: di kartu yang lebar pet berdiri di kanan judul, di kartu yang sempit pet dibesarkan dan di tengah, supaya kartunya tidak tampak kosong. */
 .few{justify-content:center;column-gap:18px}
 .few :is(#mine,.peer){--w:108px}
+/* Kartu sempit: lampu sorot selalu menyala redup di belakang pet, lalu terang saat joget kompak. Berdua, pet lebih besar dan masing-masing mendapat satu lampu. */
+@media(max-width:1120px){
+  .many:not(.sync)>.lights{opacity:.5}
+  .few:has(#crew>:only-child) :is(#mine,.peer){--w:124px}
+  .few:has(#crew>:only-child)>.lights i:nth-child(2){display:none}
+  .few:has(#crew>:only-child)>.lights i:first-child{--x:29%!important;width:42%;margin-left:-21%}
+  .few:has(#crew>:only-child)>.lights i:last-child{--x:71%!important;width:42%;margin-left:-21%}
+}
 @media(min-width:1121px){
   .stand.few{flex-wrap:nowrap;column-gap:6px}
   .few #song{flex:1 1 0;align-self:flex-start}
@@ -666,6 +674,7 @@ details[open]>summary{margin-bottom:8px}
   .deck>.sky{width:230px}.video>#idle>.sky{right:10px;top:12px;width:34%}
   .many:not(.few) :is(#mine,.peer,.rest){--w:74px}
   .few :is(#mine,.peer){--w:92px}
+  .few:has(#crew>:only-child) :is(#mine,.peer){--w:122px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
