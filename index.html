@@ -540,6 +540,11 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 @keyframes found{0%,50%{box-shadow:0 0 0 3px var(--text)}}
 #reply{margin-bottom:8px;padding:5px 5px 5px 16px;border-radius:18px;background:var(--panel);font-size:.9rem;line-height:1.35}
 #unreply{--i:var(--i-close);flex:none;gap:0;width:40px;min-height:40px;padding:0;background:none}
+/* Siapa yang sedang mengetik. Nama yang panjang dipotong, keterangannya tetap utuh.
+   Letaknya di dasar kotak chat. Tinggi dan margin-nya berjumlah nol, jadi tombol di bawahnya tidak bergeser. */
+#typers{display:flex;gap:.3em;flex:none;position:relative;width:fit-content;max-width:calc(100% - 16px);height:24px;margin:-40px 8px 16px;padding:0 10px;border-radius:12px;background:var(--deep);font-size:.85rem;line-height:24px;white-space:nowrap;pointer-events:none}
+#chat:has(+#typers:not([hidden])){padding-bottom:38px}
+#typers span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 #say{position:relative}
 .write{position:relative}
 #mention{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;min-height:38px;padding:0;background:none;color:var(--dim);font-size:1.1rem}
@@ -854,6 +859,7 @@ details[open]>summary{margin-bottom:8px}
       <section data-tab="chat">
         <h2>Chat</h2>
         <ul id="chat" aria-live="polite"></ul>
+        <p id="typers" class="dim" hidden><span></span><span></span></p>
         <div id="reacts" role="group" aria-label="Kirim reaksi"></div>
         <div id="reply" class="row" hidden><div class="grow"><span id="replyTo"></span><span id="replyText"></span></div><button id="unreply" class="ic" type="button" aria-label="Batal membalas"></button></div>
         <form id="say" class="row"><ul id="names" role="listbox" aria-label="Sebut nama teman" hidden></ul><div class="grow write"><input type="text" id="text" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="names"><button id="mention" type="button" aria-label="Sebut nama teman" title="Sebut nama teman" hidden>@</button></div><button class="main ic send">Kirim</button></form>
@@ -1928,8 +1934,20 @@ function talk(m){
   if (r && r.pet) bubble(r.at, [el("span", "", brief(text, 80))], Math.min(7000, 3200 + text.length * 45));
 }
 // Tanda mengetik diperbarui tiap 2,5 detik oleh pengirimnya, jadi hilang sendiri kalau kabarnya berhenti.
+const typers = new Map();
+function listTypers(){
+  const n = [...typers.values()].map(t => t.name), p = $("typers");
+  p.hidden = !n.length; if (!n.length) return;
+  p.firstChild.textContent = n.length > 2 ? n.length + " orang" : n.join(" dan "); p.lastChild.textContent = " sedang mengetik…";
+  if (stick) $("chat").scrollTop = 1e9;
+}
+function stopTyper(id){ const t = typers.get(id); if (t) { clearTimeout(t.end); typers.delete(id); listTypers(); } }
 function showTyping(m){
-  const r = m.id !== sid && greet === true && reactor(m), b = r && r.pet && r.at, old = b && b.querySelector(".talk");
+  const p = m.id !== sid && [{ id: S.host, name: S.hostName }, ...S.roster].find(p => p.id && p.id === m.id);
+  if (!p) return;
+  if (typers.has(p.id)) clearTimeout(typers.get(p.id).end);
+  if (m.on) { typers.set(p.id, { name: String(p.name), end: setTimeout(stopTyper, 4500, p.id) }); listTypers(); } else stopTyper(p.id);
+  const r = greet === true && reactor(m), b = r && r.pet && r.at, old = b && b.querySelector(".talk");
   if (!b) return;
   if (!m.on) { if (old && old.matches(".typing")) old.remove(); }
   else if (!old) bubble(b, [el("i"), el("i"), el("i")], 4500, true);
@@ -2389,6 +2407,7 @@ function showChat(m){
   const last = $("chat").lastElementChild; li.dataset.who = who;
   li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me);
   if (who === me) stick = true;
+  if (m.id) stopTyper(m.id);
   addChat(li); talk(m);
   if (li.classList.contains("forme")) call(m, replied ? " membalas kamu" : " menyebut kamu");
 }
