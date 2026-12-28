@@ -210,6 +210,18 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}
 .video>#idle>.sky{right:22px;top:18px;width:min(36%,230px);z-index:0}
 .video>#idle>:not(.sky){position:relative;z-index:1}
+/* Cuaca pilihan host. Letaknya di belakang video, tulisan, dan pet, dan hanya bergerak selama lagu diputar. */
+#weather{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;container-type:size;--drop:color-mix(in srgb,#fff 72%,var(--room))}
+.empty #weather{display:none}
+#weather i{position:absolute;left:var(--x);top:0;animation:var(--t) linear var(--d) infinite paused}
+.playing #weather i{animation-play-state:running}
+@media(max-width:800px){#weather .more{display:none}}
+[data-weather=hujan] #weather i{width:2.5px;height:calc(24px*var(--z));border-radius:2px;background:var(--drop);opacity:.62;animation-name:rain}
+[data-weather=salju] #weather i{width:calc(8px*var(--z));height:calc(8px*var(--z));border-radius:50%;background:var(--drop);opacity:.85;animation-name:snow}
+[data-weather=kunang] #weather i{top:var(--y);width:calc(6px*var(--z));height:calc(6px*var(--z));border-radius:50%;background:#fffbd0;box-shadow:0 0 6px 2px rgb(255 248 170/.8),0 0 18px 7px rgb(255 244 150/.42);animation-name:firefly;animation-timing-function:ease-in-out}
+@keyframes rain{from{transform:translate(0,-40px) rotate(10deg)}to{transform:translate(-18cqh,calc(100cqh + 10px)) rotate(10deg)}}
+@keyframes snow{from{transform:translate(0,-12px)}25%{transform:translate(12px,25cqh)}50%{transform:translate(0,50cqh)}75%{transform:translate(-12px,75cqh)}to{transform:translate(0,calc(100cqh + 12px))}}
+@keyframes firefly{0%,100%{transform:none;opacity:.1}20%{opacity:1}35%{transform:translate(18px,-14px);opacity:.35}55%{opacity:1}70%{transform:translate(-12px,-24px);opacity:.15}85%{opacity:.8}}
 /* Panggung: bayangan di kaki pet dan lampu sorot saat semua joget kompak. Semuanya di dalam .stand, jadi tidak pernah naik ke video. */
 .stand .sh,.sit .sh{opacity:.2}.pet .sh{transform-origin:60px 127px;transition:transform 1.2s ease}.asleep:not([data-react]) .sh{transform:translateX(-4px) scale(1.7,1)}
 .lights{position:absolute;z-index:-1;inset:0 -12px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
@@ -253,6 +265,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 /* Kartu sempit: lampu sorot selalu menyala redup di belakang pet, lalu terang saat joget kompak. Berdua, pet lebih besar dan masing-masing mendapat satu lampu. */
 @media(max-width:1120px){
   .many:not(.sync)>.lights{opacity:.5}
+  :is([data-weather=hujan],[data-weather=salju]) .many:not(.sync)>.lights{opacity:.28}
   .few:has(#crew>:only-child) :is(#mine,.peer){--w:124px}
   .few:has(#crew>:only-child)>.lights i:nth-child(2){display:none}
   .few:has(#crew>:only-child)>.lights i:first-child{--x:29%!important;width:42%;margin-left:-21%}
@@ -524,8 +537,8 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 .check input:checked{background:var(--alt)}
 .check input:checked::before{background:var(--onalt);transform:translateX(18px)}
 #themes button::before{content:"";width:18px;height:18px;border-radius:50%;background:linear-gradient(90deg,var(--hot) 50%,var(--alt) 50%)}
-#themes button{color:var(--text)}
-#themes button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
+#themes button,#weathers button{color:var(--text)}
+#themes button[aria-pressed=true],#weathers button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:1px}
 #reacts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
 #reacts button{font-size:1.45rem;line-height:1;padding:0;height:46px;border-radius:23px}
 #reacts button:active{transform:scale(1.1)}
@@ -750,6 +763,7 @@ details[open]>summary{margin-bottom:8px}
   .bars i{animation:none;transform:scaleY(.7)}
   #suggest,#votes,#reply,#names,#rejoin,#recapNow,#fairHint,#saveList,#closeResults,#clearHist,#queue:empty::before,#chat:empty::before,#play::before,.playing #play::before{animation:soft .15s ease}
   .waiting{animation:none}
+  .playing #weather i{animation-play-state:paused}
   button:hover>.pic img,#results button:hover img{transform:none}
   .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em,.sky g,.sky path,.lights i,.typing,.typing i{animation:none!important}:is(.hearts i,.talk){animation-name:p-by}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
   #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
@@ -791,6 +805,7 @@ details[open]>summary{margin-bottom:8px}
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="sky" aria-hidden="true"></div>
+      <div id="weather" aria-hidden="true"></div>
       <div class="video"><span id="cover" aria-hidden="true"><img id="coverPic" alt=""><span id="coverText"><span class="bars"><i></i><i></i><i></i></span><span>Menyiapkan pemutar</span></span></span><div id="player"></div>
         <div id="idle"><div class="sky" aria-hidden="true"></div><div id="wait" class="pet sit" aria-hidden="true" hidden></div><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
@@ -879,6 +894,8 @@ details[open]>summary{margin-bottom:8px}
         <label class="check"><input type="checkbox" id="useRank" checked> Lagu yang disukai naik ke atas</label>
           <p class="dim" id="themeLabel">Warna room, berlaku untuk semua orang:</p>
           <div class="row tabs tools" id="themes" role="group" aria-labelledby="themeLabel"></div>
+          <p class="dim" id="weatherLabel">Cuaca di kartu lagu, berlaku untuk semua orang:</p>
+          <div class="row tabs tools" id="weathers" role="group" aria-labelledby="weatherLabel"></div>
         </details>
       </section>
       <section data-tab="chat">
@@ -952,7 +969,7 @@ const saved = store.get("host");
 let isHost = !code, resuming = !!(code && saved && saved.code === code);
 if (!code) code = rid(10);
 
-let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye", bin: [], rank: true };
+let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye", weather: "cerah", bin: [], rank: true };
 function restore(){ S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" }; }
 if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
@@ -1629,6 +1646,27 @@ function showTheme(){
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--bg").trim();
   for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.theme === k);
 }
+// Cuaca di kartu lagu. Angkanya jumlah butiran di HP, sengaja sedikit supaya ringan, lalu tambahannya di layar lebar.
+const WEATHERS = { cerah: ["Cerah", 0, 0], hujan: ["Hujan", 44, 46], salju: ["Salju", 34, 36], kunang: ["Kunang-kunang", 14, 0] };
+$("weathers").append(...Object.entries(WEATHERS).map(([k, [name]]) => {
+  const b = el("button", "", name); b.type = "button"; b.dataset.k = k;
+  b.onclick = () => { if (isHost) { S.weather = k; publish(); render(); } }; return b;
+}));
+function showWeather(){
+  const k = Object.hasOwn(WEATHERS, S.weather) ? S.weather : "cerah", room = $("room"), [, few, more] = WEATHERS[k];
+  if (room.dataset.weather === k) return;
+  room.dataset.weather = k;
+  for (const b of $("weathers").children) b.setAttribute("aria-pressed", b.dataset.k === k);
+  const pick = (a, b) => a + Math.random() * (b - a);
+  $("weather").replaceChildren(...Array.from({ length: few + more }, (_, i) => {
+    const extra = i >= few, e = el("i", extra ? "more" : ""), z = pick(.6, 1.2), t = k === "hujan" ? 1.7 / z : k === "salju" ? 11 / z : pick(6, 11);
+    // Dibagi rata mendatar lalu diacak sedikit, supaya tidak menggerombol. Tunda negatif membuatnya langsung tersebar.
+    const x = (extra ? (i - few + Math.random()) / more : (i + Math.random()) / few) * (k === "hujan" ? 125 : k === "salju" ? 100 : 92) + (k === "kunang" ? 4 : 0);
+    for (const [key, v] of [["--x", x + "%"], ["--y", pick(48, 94) + "%"], ["--z", z], ["--t", t + "s"], ["--d", -Math.random() * t + "s"]]) e.style.setProperty(key, v);
+    return e;
+  }));
+  if (few) $("weather").animate([{ opacity: 0 }, {}], { duration: calm.matches ? 150 : 1100, easing: "ease-in-out" });
+}
 // Hapus langsung jalan, lalu ada kesempatan membatalkannya.
 function removeSong(x){
   act({ t: "remove", k: x.k });
@@ -2212,7 +2250,7 @@ function checkSoon(left){
 }
 function render(){
   const can = isHost || S.open, item = S.items.find(x => x.k === S.cur);
-  showTheme();
+  showTheme(); showWeather();
   const last = onStage, swap = !!item && last !== undefined && last !== item.k; onStage = item ? item.k : "";
   const enter = swap && leaveSong(last); showPets();
   // Hanya diganti kalau berbeda, supaya kata yang sedang muncul tidak terputus.
