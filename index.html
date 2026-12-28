@@ -206,9 +206,36 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}
 .video>#idle>.sky{right:22px;top:18px;width:min(36%,230px);z-index:0}
 .video>#idle>:not(.sky){position:relative;z-index:1}
+/* Panggung: bukit kecil di kaki pet, bayangan, dan lampu sorot saat semua joget kompak. Semuanya di dalam .stand, jadi tidak pernah naik ke video. */
+.floor{position:absolute;z-index:-1;right:-22px;bottom:-14px;width:160px;height:44px;pointer-events:none;color:color-mix(in srgb,#fff 30%,var(--room));background:linear-gradient(currentColor 35%,transparent 88%);border-radius:50%}
+.many>.floor{left:-24px;right:-24px;bottom:-6px;width:auto;height:50px;border-radius:50% 50% 0 0/14px 14px 0 0}
+.stand:not(.many):has(.none)>.floor{display:none}
+.stand .sh,.sit .sh{opacity:.2}.pet .sh{transform-origin:60px 127px;transition:transform 1.2s ease}.asleep:not([data-react]) .sh{transform:translateX(-4px) scale(1.7,1)}
+.lights{position:absolute;z-index:-1;inset:0 -12px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.sync>.lights{opacity:1}
+.lights i{position:absolute;top:-6px;bottom:6px;left:var(--x);width:34%;margin-left:-17%;transform-origin:50% 0;background:linear-gradient(rgb(255 255 255/.5),rgb(255 255 255/.12));clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+.sync>.lights i{animation:beam 3.4s ease-in-out var(--d) infinite alternate}
+@keyframes beam{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+/* Balon chat di atas pet. Letaknya dihitung di talk(). */
+.talk{position:absolute;z-index:5;width:max-content;max-width:190px;padding:5px 11px;border-radius:14px;background:var(--on);color:var(--room);font-size:.85rem;font-weight:600;line-height:1.3;text-align:left;pointer-events:none;transform-origin:var(--tail) 100%;animation:p-talk var(--t) ease both}
+.talk span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+.talk::after{content:"";position:absolute;left:var(--tail);top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top:7px solid var(--on);border-bottom:0}
+.talk.side{transform-origin:100% 60%}.talk.side::after{left:100%;top:60%;margin:-6px 0 0 -1px;border:6px solid transparent;border-left:7px solid var(--on);border-right:0}
+@keyframes p-talk{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1.05)}10%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+/* Pet sendiri duduk menunggu di room yang masih kosong. */
+.video>#idle>#wait{position:absolute;z-index:0;right:44px;bottom:20px;width:min(150px,17vh,21%);pointer-events:none}
+#wait::before{content:"";position:absolute;z-index:-1;left:-32px;right:-32px;bottom:-16px;height:44px;background:linear-gradient(color-mix(in srgb,#fff 30%,var(--room)) 35%,transparent 88%);border-radius:50%}
+#wait svg{display:block;width:100%;overflow:visible}
+.sit .bd{transform:translateY(7px);animation:p-wait 2.4s ease-in-out infinite alternate}.sit .ft{transform:scale(1.4,1.15)}
+.sit .hd{animation:p-look 9s ease-in-out infinite}.sit .tl{animation:p-wag 1.1s ease-in-out infinite alternate}
+.sit .open .ey{transform-origin:60px 52px;animation:p-blink 3.7s linear infinite}.sit .sing{opacity:0}.sit .calm{opacity:1}
+/* Kartu yang sempit: tulisan naik ke atas, supaya pet punya tempat di bawah tombol. */
+@media(max-width:1120px){.video>#idle{min-height:430px;align-content:start}.video>#idle>#wait{width:110px}}
+@keyframes p-wait{from{transform:translateY(7px)}to{transform:translateY(7px) scale(1.012,1.03)}}
+@keyframes p-look{0%,38%,100%{transform:none}46%,64%{transform:rotate(9deg) translateY(-1px)}74%,90%{transform:rotate(-7deg)}}
 #pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
 #mine:has(.none){width:auto;margin:0 0 10px}#pet.none{padding:6px 14px;background:var(--panel);font-size:.9rem}
-.empty .stand,#room[data-tab=chat] :is(#mine,.peer,.rest,.sky){display:none}
+.empty .stand,#room[data-tab=chat] :is(#mine,.peer,.rest,.sky,.floor,.lights,#wait){display:none}
 /* Kalau ada pet orang lain, semuanya berjajar di bawah judul. --n: jumlah yang tampil. */
 #crew{display:contents}
 .stand.many{flex-wrap:wrap;gap:0 6px}
@@ -660,9 +687,11 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] aside h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   [data-tab=chat] :is(#title,.oldTitle){font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   [data-tab=chat] :is(#from,.oldFrom,#memo,.oldMemo),[data-tab=chat] #recapNow,[data-tab=chat] .pos,[data-tab=chat] .vol{display:none}
-  .video>#idle{min-height:330px;padding:16px}
+  .video>#idle{min-height:385px;padding:20px 16px;align-content:start}
+  .video>#idle>#wait{right:34px;bottom:18px;width:92px}
+  .stand:not(.many)>.floor{width:136px;right:-18px}
   #idle button{padding-inline:17px}
-  [data-tab=chat] .video>#idle{min-height:200px;gap:6px}
+  [data-tab=chat] .video>#idle{min-height:200px;align-content:center;gap:6px}
   [data-tab=chat] #idle b{font-size:1.9rem;max-width:none}
   [data-tab=chat] #idle p{font-size:1rem;margin-bottom:6px}
   [data-tab=chat] .ctl{margin-block:8px 4px}
@@ -673,11 +702,12 @@ details[open]>summary{margin-bottom:8px}
 }
 /* HP sempit: beri ruang supaya nama situs tidak tertimpa tombol. */
 @media(max-width:389px){
+  #room:not([data-tab=chat]) .video>#idle{min-height:430px}
   header{gap:8px}
   header .logo{width:34px;height:34px}
   #share{gap:6px;padding-inline:12px}
 }
-@media(max-width:355px){#share{gap:0;width:44px;padding:0;font-size:0;flex:none}}
+@media(max-width:355px){#wait{display:none}#share{gap:0;width:44px;padding:0;font-size:0;flex:none}}
 @media(prefers-reduced-motion:reduce){
   .sorting #queue li{transition:none}
   /* Yang bergeser diganti pudar singkat, supaya perubahan tetap terlihat tanpa membuat pusing. */
@@ -690,7 +720,7 @@ details[open]>summary{margin-bottom:8px}
   #suggest,#votes,#reply,#names,#rejoin,#recapNow,#fairHint,#saveList,#closeResults,#clearHist,#queue:empty::before,#chat:empty::before,#play::before,.playing #play::before{animation:soft .15s ease}
   .waiting{animation:none}
   button:hover>.pic img,#results button:hover img{transform:none}
-  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em,.sky g,.sky path{animation:none!important}.hearts i{animation-name:p-by}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
+  .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em,.sky g,.sky path,.lights i{animation:none!important}:is(.hearts i,.talk){animation-name:p-by}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
   #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
@@ -730,7 +760,7 @@ details[open]>summary{margin-bottom:8px}
       <div class="deck">
       <svg class="rings" viewBox="-270 -270 540 540" aria-hidden="true"><circle r="70"/><circle r="126" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="186" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/><circle r="246" pathLength="360" stroke-dasharray="84 96" transform="rotate(-42)"/></svg>
       <div class="video"><span id="cover" aria-hidden="true"><img id="coverPic" alt=""><span id="coverText"><span class="bars"><i></i><i></i><i></i></span><span>Menyiapkan pemutar</span></span></span><div id="player"></div>
-        <div id="idle"><div class="sky" aria-hidden="true"></div><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
+        <div id="idle"><div class="sky" aria-hidden="true"></div><div id="wait" class="pet sit" aria-hidden="true" hidden></div><b>Mau dengar apa?</b><p id="idleText"></p><div class="row tabs"><button id="startFind" class="main ic find" type="button">Cari lagu</button><button id="startShare" class="ic" type="button">Undang teman</button></div></div>
       </div>
       <button id="rejoin" class="main" hidden>Lanjut dengar bareng</button>
       <div class="stand">
@@ -738,6 +768,8 @@ details[open]>summary{margin-bottom:8px}
         <p class="dim" id="from"></p>
         <p id="memo" hidden></p></div>
         <div class="sky" aria-hidden="true"></div>
+        <div class="floor" aria-hidden="true"></div>
+        <div class="lights" aria-hidden="true"><i style="--x:20%;--d:0s"></i><i style="--x:50%;--d:-1.7s"></i><i style="--x:80%;--d:-3.4s"></i></div>
         <div id="mine"><button id="pet" type="button"></button><button id="petEdit" type="button" aria-haspopup="dialog" title="Ganti pet">Ganti pet</button></div>
         <div id="crew" aria-hidden="true"></div>
       </div>
@@ -996,7 +1028,7 @@ function command(c, who, trusted, id = sid){
     const text = String(c.text || "").trim().slice(0, 300);
     // Kutipan diambil dari catatan host sendiri, jadi isi pesan orang lain tidak bisa dipalsukan.
     const q = c.re && (S.log.find(m => m.k === c.re && m.who) || said.get(c.re));
-    if (text) record(who, text, q ? { k: q.k, who: q.who, text: String(q.text).slice(0, 120) } : undefined);
+    if (text) record(who, text, q ? { k: q.k, who: q.who, text: String(q.text).slice(0, 120) } : undefined, id);
     return;
   }
   if (c.t === "react") {
@@ -1138,8 +1170,8 @@ function fetchTitle(item){
 }
 function send(m){ transmit(m); }
 // Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
-function record(who, text, re){
-  S.log = [...S.log, { k: rid(8), who, text, re }].slice(-24);
+function record(who, text, re, id){
+  S.log = [...S.log, { k: rid(8), who, text, re, id }].slice(-24);
   showLog(); publish();
 }
 function note(text){ if (isHost) record("", text); }
@@ -1680,6 +1712,8 @@ function petSvg(id, on){
   const hat = !HATS[on] ? "" : '<g class="mi"' + (p.bumps ? ' transform="' + (on === "pita" ? "translate(2 7) scale(.7)" : "translate(17 8) scale(.72)") + '"' : "") + ">" + HATS[on] + "</g>";
   const scarf = on !== "syal" ? "" : line("M73 90l5 17", "#c93f55", 8) + line("M43 86q17 9 34 0", "#e4576b", 9);
   return '<svg viewBox="-2 -14 124 146" aria-hidden="true" stroke="' + INK + '" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">' +
+    // Bayangan hanya terlihat di kartu pemutar.
+    '<ellipse class="sh" cx="60" cy="127" rx="33" ry="6" fill="#000" stroke="none" opacity="0"/>' +
     // Bantal, badan, lalu selimut. Bantal dan selimut hanya terlihat saat tidur.
     '<g class="pw" opacity="0"><path d="M-12 100q-2-13 11-14 24-3 48 1 12 2 11 14v14q0 13-13 13-22 2-44 0-13-1-13-13z" fill="#fff"/><path d="M-3 118q22 4 52 0M-2 95q3 5 8 5M48 96q-3 5-7 5" fill="none" stroke="#b9c3dc" stroke-width="2.500"/></g><g class="lie">' +
     '<g class="ft">' + both('<ellipse cx="46" cy="123" rx="13" ry="6.500" fill="' + (p.foot || limb) + '"/>') + "</g>" +
@@ -1807,6 +1841,7 @@ function showPets(){
   if (drawnPet !== pet + "/" + wear) {
     drawnPet = pet + "/" + wear; b.classList.toggle("none", !pet); calmDown(b);
     if (pet) { b.innerHTML = petSvg(pet, wear); b.append(el("span", "pn", "Kamu")); } else b.textContent = "Pilih pet";
+    $("wait").innerHTML = pet ? petSvg(pet, wear) : ""; $("wait").hidden = !pet;
     b.title = pet ? "Elus pet" : ""; b.setAttribute("aria-label", pet ? "Elus petmu: " + PETS[pet].name + (wear ? " memakai " + WEARS[wear].toLowerCase() : "") : "Pilih pet"); $("petEdit").hidden = !pet;
   }
   b.classList.toggle("pet", !!pet); b.classList.toggle("me", !!pet);
@@ -1830,7 +1865,7 @@ function showPets(){
   const gone = live ? [...old.values()].filter(e => !now.includes(e)) : [], stay = live ? [b, ...now.filter(e => old.has(e.dataset.id))] : [], at = new Map([...gone, ...stay].map(e => [e, e.getBoundingClientRect()]));
   if (changed) box.replaceChildren(...now);
   showFaces();
-  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.style.setProperty("--n", now.length + 1);
+  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.classList.toggle("sync", together && !!pet); stand.style.setProperty("--n", now.length + 1);
   if (live) {
     const fresh = now.filter(e => e.dataset.id && !old.has(e.dataset.id));
     // Yang sudah ada bergeser ke tempat barunya, lalu melambai kepada yang datang.
@@ -1883,6 +1918,21 @@ function reactor(m){
   if (!p) return null;
   const mine = p.id === sid;
   return { id: p.id, pet: mine ? pet : toPet(p.pet), wear: mine ? wear : toWear(p.wear), at: mine ? $("pet") : [...$("crew").children].find(e => e.dataset.id === p.id) };
+}
+// Balon chat. Di atas pet kalau berjajar, di sampingnya kalau sendirian, dan selalu di bawah tepi video.
+function talk(m){
+  const r = greet === true && reactor(m), b = r && r.pet && r.at;
+  if (!b || !b.offsetHeight || !b.querySelector("svg")) return;
+  const old = b.querySelector(".talk"); if (old) old.remove();
+  const text = String(m.text), t = el("span", "talk"), stand = b.closest(".stand"), side = !stand.matches(".many"), ms = Math.min(7000, 3200 + text.length * 45);
+  t.setAttribute("aria-hidden", "true"); t.classList.toggle("side", side); t.style.setProperty("--t", ms + "ms"); t.append(el("span", "", brief(text, 80))); b.append(t);
+  // offsetWidth tidak terpengaruh animasi yang sedang membesarkan balon.
+  const s = stand.getBoundingClientRect(), p = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  const x = side ? p.left - w - 2 : Math.max(s.left, Math.min(s.right - w, p.left + (p.width - w) / 2)), y = Math.max(s.top + 5, side ? 0 : p.top - h);
+  t.style.left = x - p.left + "px"; t.style.top = y - p.top + "px"; t.style.setProperty("--tail", Math.max(14, Math.min(w - 14, p.left + p.width / 2 - x)) + "px");
+  // Balon lama yang tertimpa langsung hilang, supaya yang terbaru tetap terbaca.
+  for (const o of stand.querySelectorAll(".talk")) if (o !== t) { const q = o.parentNode.getBoundingClientRect().left + parseFloat(o.style.left); if (q < x + w && q + o.offsetWidth > x) o.remove(); }
+  setTimeout(() => t.remove(), ms);
 }
 $("pets").append(...[...Object.keys(PETS), ""].map((id, i) => {
   const b = el("button", id ? "pet dance" : "no"); b.type = "button"; b.dataset.pet = id;
@@ -2022,7 +2072,7 @@ function leaveLobby(){
   return () => {
     const room = $("room");
     if (calm.matches) { room.animate([{ opacity: 0 }, {}], { duration: 150 }); return; }
-    const deck = document.querySelector(".deck").getBoundingClientRect(), home = $("pet").querySelector("svg"), veil = el("div"), sheet = el("div", "sheet");
+    const deck = document.querySelector(".deck").getBoundingClientRect(), home = [$("pet"), $("wait")].map(e => e.offsetHeight && e.querySelector("svg")).find(Boolean), veil = el("div"), sheet = el("div", "sheet");
     if (!art.width || !deck.width) return;
     veil.id = "veil"; veil.setAttribute("aria-hidden", "true"); veil.append(sheet);
     const place = (e, r) => { e.style.left = r.left + "px"; e.style.top = r.top + "px"; e.style.width = r.width + "px"; e.style.height = r.height + "px"; };
@@ -2297,7 +2347,7 @@ function showChat(m){
   const last = $("chat").lastElementChild; li.dataset.who = who;
   li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me);
   if (who === me) stick = true;
-  addChat(li);
+  addChat(li); talk(m);
   if (li.classList.contains("forme")) call(m, replied ? " membalas kamu" : " menyebut kamu");
 }
 function showNote(m){ addChat(el("li", "note", String(m.text))); }
