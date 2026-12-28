@@ -243,6 +243,14 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .stand.many{flex-wrap:wrap;gap:0 6px}
 .many #song{flex:1 0 100%}
 .many :is(#mine,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:36px 0 2px}
+/* Baru 2 atau 3 orang: di kartu yang lebar pet berdiri di kanan judul, di kartu yang sempit pet dibesarkan dan di tengah, supaya kartunya tidak tampak kosong. */
+.few{justify-content:center;column-gap:18px}
+.few :is(#mine,.peer){--w:108px}
+@media(min-width:1121px){
+  .stand.few{flex-wrap:nowrap;column-gap:6px}
+  .few #song{flex:1 1 0}
+  .few>.sky{right:calc(var(--n)*114px - 50px)}
+}
 #pet,.peer{position:relative}
 .peer svg{display:block;width:100%;overflow:visible}
 .peer .nt{display:none}
@@ -652,7 +660,8 @@ details[open]>summary{margin-bottom:8px}
   .stand{gap:8px}
   #mine{width:88px}
   .sky{width:112px;right:14px}.many>.sky{right:0}.video>#idle>.sky{right:10px;top:12px;width:34%}
-  .many :is(#mine,.peer,.rest){--w:74px}
+  .many:not(.few) :is(#mine,.peer,.rest){--w:74px}
+  .few :is(#mine,.peer){--w:92px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
   #room[data-tab=queue] section:not([data-tab=queue]),#room[data-tab=lib] section:not([data-tab=lib]),#room[data-tab=chat] section:not([data-tab=chat]),#room[data-tab=people] section:not([data-tab=people]){display:none}
@@ -1874,7 +1883,7 @@ function showPets(){
   const gone = live ? [...old.values()].filter(e => !now.includes(e)) : [], stay = live ? [b, ...now.filter(e => old.has(e.dataset.id))] : [], at = new Map([...gone, ...stay].map(e => [e, e.getBoundingClientRect()]));
   if (changed) box.replaceChildren(...now);
   showFaces();
-  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.classList.toggle("sync", together && !!pet); stand.style.setProperty("--n", now.length + 1);
+  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.classList.toggle("few", now.length === 1 || now.length === 2); stand.classList.toggle("sync", together && !!pet); stand.style.setProperty("--n", now.length + 1);
   if (live) {
     const fresh = now.filter(e => e.dataset.id && !old.has(e.dataset.id));
     // Yang sudah ada bergeser ke tempat barunya, lalu melambai kepada yang datang.
