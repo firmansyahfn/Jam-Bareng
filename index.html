@@ -199,8 +199,9 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .deck>.bye{position:absolute;z-index:1;pointer-events:none}
 /* Hiasan langit sesuai jam di perangkat ini, di belakang tulisan dan pet. Ditempel dari atas, supaya tidak pernah naik ke video. */
 .stand{position:relative;isolation:isolate}
-.sky{position:absolute;z-index:-1;right:22px;top:4px;width:150px;pointer-events:none;color:var(--ring)}
-.many>.sky{right:0}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
+/* Selalu utuh: di kiri pet kalau sebaris dengan judul, di pojok kanan kalau pet ada di bawah judul. Kalau tidak muat, fitSky() menyembunyikannya. */
+.sky{position:absolute;z-index:-1;right:126px;top:6px;width:130px;pointer-events:none;color:var(--ring)}
+.many>.sky{right:0;width:112px}.stand>.sky{transition:opacity .4s ease}.stand>.sky.off{opacity:0}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
 .sky svg{display:block;width:100%;overflow:hidden}
 .sky .cl{fill:color-mix(in srgb,#fff 30%,var(--room))}
 .playing .sky .cl{animation:drift 9s ease-in-out infinite alternate}.playing .sky .cl+.cl{animation-direction:alternate-reverse}
@@ -244,7 +245,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 #crew{display:contents}
 .stand.many{flex-wrap:wrap;gap:0 6px}
 .many #song{flex:1 0 100%}
-.many :is(#mine,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:36px 0 2px}
+.many :is(#mine,.peer,.rest){flex:none;width:min(var(--w,94px),calc((100% - var(--n)*6px)/var(--n)));margin:6px 0 2px}
 /* Baru 2 atau 3 orang: di kartu yang lebar pet berdiri di kanan judul, di kartu yang sempit pet dibesarkan dan di tengah, supaya kartunya tidak tampak kosong. */
 .few{justify-content:center;column-gap:18px}
 .few :is(#mine,.peer){--w:108px}
@@ -252,7 +253,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
   .stand.few{flex-wrap:nowrap;column-gap:6px}
   .few #song{flex:1 1 0;align-self:flex-start}
   .few :is(#mine,.peer){--w:98px;margin-top:8px}
-  .few>.sky{right:calc(var(--n)*104px - 50px)}
+  .few>.sky{right:calc(var(--n)*104px + 2px);width:96px}
 }
 #pet,.peer{position:relative}
 .peer svg{display:block;width:100%;overflow:visible}
@@ -662,7 +663,7 @@ details[open]>summary{margin-bottom:8px}
   .ctl{margin-bottom:10px}
   .stand{gap:8px}
   #mine{width:88px}
-  .sky{width:112px;right:14px}.many>.sky{right:0}.video>#idle>.sky{right:10px;top:12px;width:34%}
+  .sky{width:84px;right:96px}.many>.sky{right:0;width:88px}.video>#idle>.sky{right:10px;top:12px;width:34%}
   .many:not(.few) :is(#mine,.peer,.rest){--w:74px}
   .few :is(#mine,.peer){--w:92px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
@@ -1940,6 +1941,14 @@ function reactor(m){
   const mine = p.id === sid;
   return { id: p.id, pet: mine ? pet : toPet(p.pet), wear: mine ? wear : toWear(p.wear), at: mine ? $("pet") : [...$("crew").children].find(e => e.dataset.id === p.id) };
 }
+// Hiasan langit hanya tampil kalau tidak bertumpuk dengan judul atau pet.
+function fitSky(){
+  const stand = $("mine").parentNode, sky = stand.querySelector(".sky"); if (!sky.offsetHeight) return;
+  const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, k = sky.getBoundingClientRect();
+  const hit = q => q.width && q.left < k.right && q.right > k.left && q.top < k.bottom - 6 && q.bottom > k.top + 4;
+  sky.classList.toggle("off", [text($("title")), text($("from")), text($("memo")), ...[$("pet"), ...$("crew").children].map(e => e.getBoundingClientRect())].some(hit));
+}
+{ const watch = new ResizeObserver(fitSky); watch.observe($("mine").parentNode); watch.observe($("song")); }
 // Balon chat di atas kepala pet, dan selalu di bawah tepi video. Kalau pet sebaris dengan judul, balonnya lebih ramping.
 function talk(m){
   const r = greet === true && reactor(m), text = String(m.text);
@@ -1972,7 +1981,7 @@ function bubble(b, body, ms, dots){
   t.setAttribute("aria-hidden", "true"); t.classList.toggle("slim", slim); t.style.setProperty("--t", ms + "ms"); t.append(...body); b.append(t);
   // offsetWidth tidak terpengaruh animasi yang sedang membesarkan balon.
   const s = stand.getBoundingClientRect(), p = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-  const x = Math.max(s.left, Math.min(s.right - w, p.left + (p.width - w) / 2)), y = Math.max(s.top + 5, p.top - h + 4);
+  const x = Math.max(s.left, Math.min(s.right - w, p.left + (p.width - w) / 2)), y = Math.max(s.top + 5, p.top - h + b.querySelector("svg").clientHeight * .28);
   t.style.left = x - p.left + "px"; t.style.top = y - p.top + "px"; t.style.setProperty("--tail", Math.max(14, Math.min(w - 14, p.left + p.width / 2 - x)) + "px");
   // Balon lama yang tertimpa langsung hilang, supaya yang terbaru tetap terbaca. Tanda mengetik mengalah kepada pesan.
   for (const o of stand.querySelectorAll(".talk")) if (o !== t) {
@@ -2207,6 +2216,7 @@ function render(){
   $("cover").hidden = !item; if (item && !ready && $("coverPic").getAttribute("src") !== pic) $("coverPic").src = pic;
   if (!item && last !== "") rise($("idle").querySelector("b"), last === undefined ? 1150 : 0);
   if (enter) enter();
+  fitSky();
   $("recapNow").hidden = !S.done || !recapData().songs.length;
   $("play").textContent = S.playing ? "Jeda" : "Putar";
   $("play").disabled = !can || !item; $("sync").disabled = !item; $("seek").disabled = !can || !item;
