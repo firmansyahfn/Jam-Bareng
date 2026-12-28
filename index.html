@@ -199,9 +199,11 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .deck>.bye{position:absolute;z-index:1;pointer-events:none}
 /* Hiasan langit sesuai jam di perangkat ini, di belakang tulisan dan pet. Ditempel dari atas, supaya tidak pernah naik ke video. */
 .stand{position:relative;isolation:isolate}
-/* Selalu utuh: di kiri pet kalau sebaris dengan judul, di pojok kanan kalau pet ada di bawah judul. Kalau tidak muat, fitSky() menyembunyikannya. */
+/* Selalu utuh: di kiri pet kalau sebaris dengan judul, di pojok kanan kalau pet ada di bawah judul. Kalau bertumpuk dengan judul, fitSky() memasang .roof supaya judul memberi tempat. */
 .sky{position:absolute;z-index:-1;right:126px;top:6px;width:130px;pointer-events:none;color:var(--ring)}
-.many>.sky{right:0;width:112px}.stand>.sky{transition:opacity .4s ease}.stand>.sky.off{opacity:0}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
+.many>.sky{right:0;width:112px}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
+.many.roof #song::before{content:"";float:right;width:120px;height:84px}
+.stand.roof:not(.many) #song{margin-right:134px}
 .sky svg{display:block;width:100%;overflow:hidden}
 .sky .cl{fill:color-mix(in srgb,#fff 30%,var(--room))}
 .playing .sky .cl{animation:drift 9s ease-in-out infinite alternate}.playing .sky .cl+.cl{animation-direction:alternate-reverse}
@@ -254,6 +256,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
   .few #song{flex:1 1 0;align-self:flex-start}
   .few :is(#mine,.peer){--w:98px;margin-top:8px}
   .few>.sky{right:calc(var(--n)*104px + 2px);width:96px}
+  .few.roof #song{margin-right:98px}.few.roof #song::before{content:none}
 }
 #pet,.peer{position:relative}
 .peer svg{display:block;width:100%;overflow:visible}
@@ -663,7 +666,11 @@ details[open]>summary{margin-bottom:8px}
   .ctl{margin-bottom:10px}
   .stand{gap:8px}
   #mine{width:88px}
-  .sky{width:84px;right:96px}.many>.sky{right:0;width:88px}.video>#idle>.sky{right:10px;top:12px;width:34%}
+  .sky{width:84px;right:96px}.many>.sky{right:0;width:88px}
+  .many.roof #song::before{width:94px;height:66px}
+  /* Sendirian di HP: langit di atas kepala pet. */
+  .stand.roof:not(.many) #song{margin-right:0}.stand.roof:not(.many)>.sky{right:8px;top:6px;width:72px}.roof:not(.many)>#mine{margin-top:54px}
+ .video>#idle>.sky{right:10px;top:12px;width:34%}
   .many:not(.few) :is(#mine,.peer,.rest){--w:74px}
   .few :is(#mine,.peer){--w:92px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
@@ -1941,12 +1948,17 @@ function reactor(m){
   const mine = p.id === sid;
   return { id: p.id, pet: mine ? pet : toPet(p.pet), wear: mine ? wear : toWear(p.wear), at: mine ? $("pet") : [...$("crew").children].find(e => e.dataset.id === p.id) };
 }
-// Hiasan langit hanya tampil kalau tidak bertumpuk dengan judul atau pet.
+// Hiasan langit selalu tampil. Kalau judulnya sampai ke tempat langit, judul yang bergeser.
 function fitSky(){
   const stand = $("mine").parentNode, sky = stand.querySelector(".sky"); if (!sky.offsetHeight) return;
-  const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, k = sky.getBoundingClientRect();
-  const hit = q => q.width && q.left < k.right && q.right > k.left && q.top < k.bottom - 6 && q.bottom > k.top + 4;
-  sky.classList.toggle("off", [text($("title")), text($("from")), text($("memo")), ...[$("pet"), ...$("crew").children].map(e => e.getBoundingClientRect())].some(hit));
+  stand.classList.remove("roof");
+  const k = sky.getBoundingClientRect(), hit = [$("title"), $("from"), $("memo")].some(e => {
+    const g = document.createRange(); g.selectNodeContents(e);
+    // Teks yang dipotong dengan titik-titik dihitung sampai tepi kotaknya saja.
+    const q = g.getBoundingClientRect(), box = e.getBoundingClientRect();
+    return q.width && q.left < k.right && Math.min(q.right, box.right) > k.left && q.top < k.bottom - 6 && q.bottom > k.top + 4;
+  });
+  stand.classList.toggle("roof", hit);
 }
 { const watch = new ResizeObserver(fitSky); watch.observe($("mine").parentNode); watch.observe($("song")); }
 // Balon chat di atas kepala pet, dan selalu di bawah tepi video. Kalau pet sebaris dengan judul, balonnya lebih ramping.
