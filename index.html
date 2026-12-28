@@ -195,16 +195,16 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 @keyframes p-by{0%,100%{opacity:0}15%,75%{opacity:1}}
 /* Pet yang pamit berjalan ke tepi kartu. */
 .deck>.bye{position:absolute;z-index:1;pointer-events:none}
-/* Hiasan langit sesuai jam di perangkat ini, di belakang tulisan dan pet. */
+/* Hiasan langit sesuai jam di perangkat ini, di belakang tulisan dan pet. Ditempel dari atas, supaya tidak pernah naik ke video. */
 .stand{position:relative;isolation:isolate}
-.sky{position:absolute;z-index:-1;right:22px;bottom:30px;width:180px;pointer-events:none;color:var(--ring)}
-.many>.sky{bottom:auto;top:4px;right:0;width:150px}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
+.sky{position:absolute;z-index:-1;right:22px;top:4px;width:150px;pointer-events:none;color:var(--ring)}
+.many>.sky{right:0}:is(.many,#idle)>.sky svg{transform:scaleX(-1)}
 .sky svg{display:block;width:100%;overflow:hidden}
 .sky .cl{fill:color-mix(in srgb,#fff 30%,var(--room))}
 .playing .sky .cl{animation:drift 9s ease-in-out infinite alternate}.playing .sky .cl+.cl{animation-direction:alternate-reverse}
 .playing .sky .st{animation:waiting 2.6s ease-in-out infinite alternate}.playing .sky .st:nth-of-type(2n){animation-delay:-1.4s}
 @keyframes drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}
-.video>#idle>.sky{right:22px;top:18px;bottom:auto;width:min(36%,230px);z-index:0}
+.video>#idle>.sky{right:22px;top:18px;width:min(36%,230px);z-index:0}
 .video>#idle>:not(.sky){position:relative;z-index:1}
 #pet svg,#pets svg{display:block;width:100%;overflow:visible;pointer-events:none}
 #mine:has(.none){width:auto;margin:0 0 10px}#pet.none{padding:6px 14px;background:var(--panel);font-size:.9rem}
@@ -617,7 +617,7 @@ details[open]>summary{margin-bottom:8px}
   .ctl{margin-bottom:10px}
   .stand{gap:8px}
   #mine{width:88px}
-  .sky{width:132px;right:14px;bottom:26px}.many>.sky{width:112px;right:0;bottom:auto}.video>#idle>.sky{right:10px;top:12px;width:34%}
+  .sky{width:112px;right:14px}.many>.sky{right:0}.video>#idle>.sky{right:10px;top:12px;width:34%}
   .many :is(#mine,.peer,.rest){--w:74px}
   #add .find{gap:0;width:46px;padding:0;font-size:0;flex:none}
   .vol{max-width:none;flex-basis:100%}
