@@ -181,7 +181,9 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 #song{display:flow-root;position:relative;flex:1;min-width:0}
 /* Pet berdiri di samping judul, tidak pernah di atas video. Gerakannya ada di grup-grup SVG. */
 .stand{display:flex;align-items:flex-end;gap:12px}
-#mine{position:relative;flex:none;width:112px;margin:12px 0 -4px}
+#mine{position:relative;flex:none;width:112px;margin:8px 0 -4px}
+/* Judul yang sebaris dengan pet menempel ke atas, dekat video. */
+.stand:not(.many) #song{align-self:flex-start}
 #pet{display:block;width:100%;padding:0;background:none;border:0;border-radius:24px;touch-action:manipulation}
 #petEdit{position:absolute;z-index:4;right:-8px;top:-8px;width:40px;min-height:40px;padding:0;gap:0;font-size:0;background:none;border:0}
 #petEdit::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--panel)}
@@ -217,7 +219,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .talk{position:absolute;z-index:5;width:max-content;max-width:190px;padding:5px 11px;border-radius:14px;background:var(--on);color:var(--room);font-size:.85rem;font-weight:600;line-height:1.3;text-align:left;pointer-events:none;transform-origin:var(--tail) 100%;animation:p-talk var(--t) ease both}
 .talk span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
 .talk::after{content:"";position:absolute;left:var(--tail);top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top:7px solid var(--on);border-bottom:0}
-.talk.side{transform-origin:100% 60%}.talk.side::after{left:100%;top:60%;margin:-6px 0 0 -1px;border:6px solid transparent;border-left:7px solid var(--on);border-right:0}
+.talk.slim{max-width:150px}
 /* Tiga titik selama teman sedang mengetik. */
 .talk.typing{display:flex;gap:4px;padding:9px 12px;animation:p-typing .3s ease both}
 .typing i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:p-dot .6s ease-in-out infinite alternate}.typing i:nth-child(2){animation-delay:-.4s}.typing i:nth-child(3){animation-delay:-.2s}
@@ -248,8 +250,9 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 .few :is(#mine,.peer){--w:108px}
 @media(min-width:1121px){
   .stand.few{flex-wrap:nowrap;column-gap:6px}
-  .few #song{flex:1 1 0}
-  .few>.sky{right:calc(var(--n)*114px - 50px)}
+  .few #song{flex:1 1 0;align-self:flex-start}
+  .few :is(#mine,.peer){--w:98px;margin-top:8px}
+  .few>.sky{right:calc(var(--n)*104px - 50px)}
 }
 #pet,.peer{position:relative}
 .peer svg{display:block;width:100%;overflow:visible}
@@ -387,7 +390,7 @@ header .who :is(b,.dim),#codeLine{width:fit-content;max-width:100%;background:co
 #petBox p{margin:12px 0}
 #petBox form button{width:100%}
 #song .old{position:absolute;inset:0 0 auto;display:flow-root;pointer-events:none}
-:is(#title,.oldTitle){font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:20px 4px;overflow-wrap:anywhere;text-wrap:balance}
+:is(#title,.oldTitle){font-size:clamp(1.45rem,2.8vw,2.2rem);line-height:1.12;letter-spacing:-.022em;font-weight:800;margin-block:14px 4px;overflow-wrap:anywhere;text-wrap:balance}
 :is(#from,.oldFrom){margin-block:0 8px;min-height:1.5em}
 /* Catatan dari yang menambahkan lagu. */
 :is(#memo,.oldMemo){width:fit-content;max-width:46ch;margin-block:2px 12px;padding:8px 16px;border-radius:6px 18px 18px;background:var(--panel);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
@@ -1937,7 +1940,7 @@ function reactor(m){
   const mine = p.id === sid;
   return { id: p.id, pet: mine ? pet : toPet(p.pet), wear: mine ? wear : toWear(p.wear), at: mine ? $("pet") : [...$("crew").children].find(e => e.dataset.id === p.id) };
 }
-// Balon chat. Di atas pet kalau berjajar, di sampingnya kalau sendirian, dan selalu di bawah tepi video.
+// Balon chat di atas kepala pet, dan selalu di bawah tepi video. Kalau pet sebaris dengan judul, balonnya lebih ramping.
 function talk(m){
   const r = greet === true && reactor(m), text = String(m.text);
   if (r && r.pet) bubble(r.at, [el("span", "", brief(text, 80))], Math.min(7000, 3200 + text.length * 45));
@@ -1965,11 +1968,11 @@ function showTyping(m){
 function bubble(b, body, ms, dots){
   if (!b || !b.offsetHeight || !b.querySelector("svg")) return;
   const old = b.querySelector(".talk"); if (old) old.remove();
-  const t = el("span", dots ? "talk typing" : "talk"), stand = b.closest(".stand"), side = !stand.matches(".many");
-  t.setAttribute("aria-hidden", "true"); t.classList.toggle("side", side); t.style.setProperty("--t", ms + "ms"); t.append(...body); b.append(t);
+  const t = el("span", dots ? "talk typing" : "talk"), stand = b.closest(".stand"), slim = $("song").getBoundingClientRect().bottom > b.getBoundingClientRect().top + 20;
+  t.setAttribute("aria-hidden", "true"); t.classList.toggle("slim", slim); t.style.setProperty("--t", ms + "ms"); t.append(...body); b.append(t);
   // offsetWidth tidak terpengaruh animasi yang sedang membesarkan balon.
   const s = stand.getBoundingClientRect(), p = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-  const x = side ? p.left - w - 2 : Math.max(s.left, Math.min(s.right - w, p.left + (p.width - w) / 2)), y = Math.max(s.top + 5, side ? 0 : p.top - h + 4);
+  const x = Math.max(s.left, Math.min(s.right - w, p.left + (p.width - w) / 2)), y = Math.max(s.top + 5, p.top - h + 4);
   t.style.left = x - p.left + "px"; t.style.top = y - p.top + "px"; t.style.setProperty("--tail", Math.max(14, Math.min(w - 14, p.left + p.width / 2 - x)) + "px");
   // Balon lama yang tertimpa langsung hilang, supaya yang terbaru tetap terbaca. Tanda mengetik mengalah kepada pesan.
   for (const o of stand.querySelectorAll(".talk")) if (o !== t) {
