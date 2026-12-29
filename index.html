@@ -50,6 +50,7 @@
   --i-list:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h9M4 18h7M16 12.500v7l5-3.500z'/></svg>");
   --i-fold:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>");
   --i-chat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M4 5h16v11H11l-5 4v-4H4z'/></svg>");
+  --i-mic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg>");--i-nomic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/><path d='M4 3l16 18'/></svg>");
   --i-people:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='9' cy='8' r='3.500'/><path d='M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2.200.7 3.500 2.500 3.500 5.200'/></svg>");
   --i-pen:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19zM14 6.500l3.500 3.500'/></svg>");
   --i-reply:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='M9.500 5.500 4 11l5.500 5.500M4 11h9.500a6.500 6.500 0 0 1 6.500 6.500V19'/></svg>");
@@ -87,6 +88,7 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 #next{--i:var(--i-next)}#sync{--i:var(--i-sync)}.vol{--i:var(--i-vol)}#share{--i:var(--i-link)}#showQr{--i:var(--i-qr)}
 #repeat{--i:var(--i-repeat)}#shuffle{--i:var(--i-shuffle)}
 .find{--i:var(--i-find)}.send{--i:var(--i-send)}.up{--i:var(--i-up)}.down{--i:var(--i-down)}.after{--i:var(--i-after)}.del{--i:var(--i-del)}.plus{--i:var(--i-add)}.pen{--i:var(--i-pen)}
+#joinVoice,#mic,#micTop,.vc{--i:var(--i-mic)}:is(#mic,#micTop)[aria-pressed=false],.vc.off{--i:var(--i-nomic)}
 .like{--i:var(--i-heart)}.like[aria-pressed=true]{--i:var(--i-hearted)}
 .star{--i:var(--i-star)}.star[aria-pressed=true]{--i:var(--i-starred)}
 [data-go=queue]{--i:var(--i-list)}[data-go=lib]{--i:var(--i-star)}[data-go=chat]{--i:var(--i-chat)}[data-go=people]{--i:var(--i-people)}
@@ -538,6 +540,17 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #people button{flex:none}
 #people .st{display:block;font-size:.85rem;font-weight:400;color:var(--dim)}
 #people .bad{color:var(--tint)}
+/* Obrolan suara */
+#voice{margin:4px 0 16px}
+#voice .row>button{flex:1}
+#voiceInfo{margin:8px 0 0}
+#micTop{padding:0;width:46px;flex:none;font-size:0;gap:0}
+:is(#mic,#micTop)[aria-pressed=true]{background:var(--alt);color:var(--onalt);border-color:transparent}
+.vc{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dim)}
+.vc::before{width:18px;height:18px}
+.vc.loud{background:var(--alt);color:var(--onalt);box-shadow:0 0 0 3px color-mix(in srgb,var(--alt) 35%,transparent)}
+.vc.wait{opacity:.45}.vc.fail{color:var(--tint);opacity:1}
+@media(max-width:800px){#room.voicing #showQr{display:none}}
 .tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:9px;background:var(--alt);color:var(--onalt);font-size:.8rem;font-weight:700}
 .check{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;min-height:40px;cursor:pointer}
 .check input{-webkit-appearance:none;appearance:none;order:1;flex:none;width:46px;height:28px;margin:0;padding:4px;border-radius:14px;background:var(--line);cursor:pointer;transition:background-color .3s ease}
@@ -816,6 +829,7 @@ details[open]>summary{margin-bottom:8px}
   <header>
     <svg class="logo" viewBox="-170 -170 340 340" aria-hidden="true"><circle r="90" fill="var(--hot)"/><path d="M-24-44v88l72-44z" fill="var(--ink)"/><path d="M111-100a150 150 0 0 1 0 200M-111-100a150 150 0 0 0 0 200" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/></svg>
     <div class="who"><b>Dengar Bareng</b><span class="dim" id="status" role="status">Menghubungkan…</span></div>
+    <button id="micTop" class="ic" type="button" aria-label="Mic" aria-pressed="false" hidden>Mic</button>
     <button id="showQr" class="ic" title="Kode QR">Kode QR</button>
     <button id="share" class="main ic" title="Bagikan link undangan">Undang</button>
   </header>
@@ -905,6 +919,11 @@ details[open]>summary{margin-bottom:8px}
       <section data-tab="people">
         <h2>Di room ini</h2>
         <ul id="people"></ul>
+        <div id="voice">
+          <button id="joinVoice" class="ic" type="button">Gabung suara</button>
+          <div class="row" id="inVoice" hidden><button id="mic" class="ic" type="button" aria-pressed="false">Mic mati</button><button id="leaveVoice" type="button">Keluar suara</button></div>
+          <p class="dim" id="voiceInfo" role="status"></p>
+        </div>
         <div class="row tabs meta"><span class="dim grow"><span id="codeLine">Kode room: <b class="code"></b></span></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
         <details id="settings" hidden>
         <summary>Pengaturan room</summary>
@@ -1396,6 +1415,10 @@ async function receive(dir, raw){
     d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(seal(u.slice(0, 12), dir), key, u.slice(12))));
   } catch { return; }
   if (!d || !d.m || typeof d.m !== "object" || (d.to && d.to !== sid) || d.from === sid) return;
+  if (dir === "v") {
+    if (seen.has(d.i)) return;
+    seen.add(d.i); if (d.m.t === "voice") hear(String(d.from), String(d.name || "Tamu").slice(0, 24), d.m); return;
+  }
   if (dir === "h" && isHost && d.m.t !== "ping" && d.m.t !== "react" && d.m.t !== "pat" && d.m.t !== "typing") transmit({ t: "ack", i: d.i }, String(d.from));
   // Pesan yang sama datang dari dua server; proses sekali saja.
   if (d.m.t !== "bye" && seen.has(d.i)) return;
@@ -1564,7 +1587,7 @@ async function connect(){
   const will = { topic: topic + "/g", payload: await pack({ t: "bye" }, undefined, "g"), qos: 0, retain: false };
   net = BROKERS.map(url => {
     const c = mqtt.connect(url, { clientId: "db_" + rid(16), keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, queueQoSZero: false, resubscribe: false, will });
-    c.on("connect", () => c.subscribe(isHost ? [topic + "/g", topic + "/h"] : topic + "/g", { qos: 1 }, () => {
+    c.on("connect", () => c.subscribe([topic + "/g", topic + "/v", ...(isHost ? [topic + "/h"] : [])], { qos: 1 }, () => {
       if (isHost) publish(); else for (let i = 0; i < 5; i++) setTimeout(ping, i * 250);
       showStatus();
     }));
@@ -1581,7 +1604,7 @@ function beat(){
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish(); tally(); passOn();
   } else { ping(); askPast(); follow(); elect(); renderPeople(); keepRoom(); }
-  showStatus();
+  voiceBeat(); showStatus();
 }
 /* ---------- Pemutar ---------- */
 function loadPlayer(){
@@ -1589,7 +1612,7 @@ function loadPlayer(){
     player = new YT.Player("player", {
       width: "100%", height: "100%",
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
-      events: { onReady(){ ready = true; $("room").classList.add("live"); clearVeil(); player.setVolume(+$("vol").value); follow(); }, onStateChange: changed, onError: failed }
+      events: { onReady(){ ready = true; $("room").classList.add("live"); clearVeil(); applyVol(); follow(); }, onStateChange: changed, onError: failed }
     });
   };
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
@@ -1642,6 +1665,8 @@ function changed(e){
     setTimeout(() => {
     pausing = false;
     if (away || hiddenPhone()) { if (document.hidden) passOn(); else follow(); return; }
+    // Menyalakan mic bisa membuat HP menjeda video sendiri.
+    if (Date.now() - micAt < 3000) { follow(); return; }
     // Jeda dari klik di video: host menjeda room, tamu hanya menjeda device-nya.
     if (!S.playing || player.getPlayerState() !== 2 || player.getDuration() - player.getCurrentTime() < 1.5) return;
     if (isHost) { S.playing = false; publish(); } else { localPaused = true; $("rejoin").hidden = false; }
@@ -1684,7 +1709,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) come
 // Layar dijaga tetap menyala hanya selama lagu diputar. Browser melepasnya sendiri saat tab disembunyikan.
 let wake = null, wakeBusy = false, wakeRetry = 0;
 async function keepAwake(){
-  const want = S.playing && !!S.cur && !localPaused && !document.hidden;
+  const want = (!!voice || (S.playing && !!S.cur && !localPaused)) && !document.hidden;
   if (!navigator.wakeLock || wakeBusy || want === !!wake || Date.now() < wakeRetry) return;
   wakeBusy = true;
   try {
@@ -1693,6 +1718,170 @@ async function keepAwake(){
   } catch { wakeRetry = Date.now() + 10000; }
   wakeBusy = false;
 }
+
+/* ---------- Obrolan suara ---------- */
+// Suara dikirim langsung antar-perangkat lewat WebRTC. MQTT hanya mempertemukan mereka, lewat kanal "v" yang didengar semua orang.
+// Yang sid-nya lebih kecil selalu menelepon, jadi tidak ada panggilan ganda.
+const VOICE_MAX = 6, ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+const mates = new Map(), linked = g => !!g.pc && g.pc.connectionState === "connected", inVoice = () => [...mates.values()].filter(g => g.here);
+let voice = null, micAt = 0, voiceBusy = false, duck = 1;
+async function sayVoice(m, to){
+  if (!key) return;
+  const out = await pack({ t: "voice", ...m }, to, "v");
+  for (const c of net) if (c.connected) c.publish(topic + "/v", out, { qos: m.a === "here" ? 0 : 1 });
+}
+const sayHere = () => sayVoice({ a: "here", mic: !!voice.track });
+function closeMate(g){
+  if (g.pc) { g.pc.onconnectionstatechange = g.pc.ontrack = null; g.pc.close(); }
+  if (g.audio) g.audio.srcObject = null;
+  g.pc = g.tx = g.audio = g.sdp = null; g.talk = 0;
+}
+function hear(id, name, m){
+  let g = mates.get(id);
+  if (m.a === "bye") { if (g) { closeMate(g); mates.delete(id); drawVoice(); } return; }
+  if (!g) { if (mates.size >= 20) return; mates.set(id, g = { name, tries: 0, talk: 0 }); }
+  g.last = Date.now(); g.name = name;
+  if (m.a === "here") {
+    const fresh = !g.here; g.here = true; g.mic = !!m.mic;
+    if (fresh && voice) sayHere();
+    else if (fresh && Date.now() - entered > 6000) toast(name + " ada di obrolan suara.", "Gabung", joinVoice);
+    callMate(id, g); drawVoice();
+  } else if (voice && !voiceBusy && typeof m.sdp === "string" && typeof m.s === "string") {
+    if (m.a === "offer" && id < sid) pickUp(id, g, m).catch(() => closeMate(g));
+    else if (m.a === "answer" && g.s === m.s && g.pc && g.pc.signalingState === "have-local-offer") g.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }).catch(() => {});
+  }
+}
+function newCall(g, s){
+  closeMate(g);
+  const pc = g.pc = new RTCPeerConnection({ iceServers: ICE }); g.s = s; g.since = Date.now();
+  pc.ontrack = e => {
+    const a = g.audio = new Audio(); a.autoplay = true; a.srcObject = new MediaStream([e.track]); g.rx = e.receiver;
+    // Sebagian browser baru mau memutar suara setelah layar disentuh.
+    a.play().catch(() => { if (g.audio === a) { toast("Sentuh layar untuk mendengar " + g.name + "."); addEventListener("click", () => a.play().catch(() => {}), { once: true }); } });
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") { g.tries = 0; g.fail = false; } else g.since = Date.now();
+    if (pc.connectionState === "failed") retry(g);
+    drawVoice();
+  };
+  return pc;
+}
+function retry(g){ closeMate(g); if (++g.tries >= 3) g.fail = true; }
+// Alamat jaringan dikumpulkan dulu, supaya cukup satu pesan yang harus sampai.
+const gather = pc => new Promise(ok => {
+  if (pc.iceGatheringState === "complete") return ok();
+  setTimeout(ok, 2500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") ok(); });
+});
+async function callMate(id, g){
+  if (!voice || voiceBusy || !g.here || g.pc || g.fail || sid > id) return;
+  const pc = newCall(g, rid(8));
+  try {
+    g.tx = pc.addTransceiver("audio", { direction: "sendrecv" }).sender; await g.tx.replaceTrack(voice.track);
+    await pc.setLocalDescription(await pc.createOffer()); await gather(pc);
+    if (g.pc !== pc) return;
+    g.sdp = pc.localDescription.sdp; g.sent = Date.now(); sayVoice({ a: "offer", s: g.s, sdp: g.sdp }, id);
+  } catch { if (g.pc === pc) retry(g); }
+}
+async function pickUp(id, g, m){
+  // Panggilan yang sama dikirim ulang, berarti jawabannya belum sampai.
+  if (g.s === m.s) { if (g.sdp) sayVoice({ a: "answer", s: g.s, sdp: g.sdp }, id); return; }
+  g.here = true; g.fail = false;
+  const pc = newCall(g, m.s);
+  await pc.setRemoteDescription({ type: "offer", sdp: m.sdp });
+  const t = pc.getTransceivers()[0]; if (!t || g.pc !== pc) return;
+  t.direction = "sendrecv"; g.tx = t.sender; await g.tx.replaceTrack(voice ? voice.track : null);
+  await pc.setLocalDescription(await pc.createAnswer()); await gather(pc);
+  if (g.pc !== pc) return;
+  g.sdp = pc.localDescription.sdp; sayVoice({ a: "answer", s: g.s, sdp: g.sdp }, id);
+}
+// Dipanggil tiap 2 detik.
+function voiceBeat(){
+  const now = Date.now();
+  for (const [id, g] of mates) {
+    if (!linked(g) && now - g.last > 20000) { closeMate(g); mates.delete(id); continue; }
+    if (!voice || voiceBusy) continue;
+    if (g.pc && !linked(g)) {
+      if (now - g.since > 25000) retry(g);
+      else if (sid < id && g.sdp && g.pc.signalingState === "have-local-offer" && now - g.sent > 4000) { g.sent = now; sayVoice({ a: "offer", s: g.s, sdp: g.sdp }, id); }
+    }
+    callMate(id, g);
+  }
+  if (voice && !voiceBusy) sayHere();
+  drawVoice();
+}
+// Saat dimatikan, mic benar-benar dilepas, jadi HP kembali ke kualitas suara biasa.
+async function setMic(on){
+  if (!voice) return;
+  const v = voice; micAt = Date.now();
+  if (on && !v.track) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    micAt = Date.now();
+    if (voice !== v) { stream.getTracks().forEach(t => t.stop()); return; }
+    v.track = stream.getAudioTracks()[0]; v.track.onended = () => { if (voice === v) setMic(false); };
+    try { v.ctx = v.ctx || new AudioContext(); v.ctx.resume(); v.ear = v.ctx.createAnalyser(); v.src = v.ctx.createMediaStreamSource(stream); v.src.connect(v.ear); } catch { v.ear = null; }
+  } else if (!on && v.track) { v.track.onended = null; v.track.stop(); v.track = null; if (v.src) v.src.disconnect(); v.src = v.ear = null; }
+  for (const g of mates.values()) if (g.tx) g.tx.replaceTrack(v.track).catch(() => {});
+  if (!voiceBusy) sayHere();
+  drawVoice(); setTimeout(follow, 800);
+}
+async function joinVoice(){
+  if (voice) return;
+  if (inVoice().length >= VOICE_MAX - 1) { toast("Obrolan suara sudah penuh, paling banyak " + VOICE_MAX + " orang."); return; }
+  const v = voice = { track: null, talk: 0 }; voiceBusy = true; drawVoice();
+  try { await setMic(true); } catch (e) { toast(e.name === "NotAllowedError" ? "Mic belum diizinkan. Kamu tetap bisa mendengarkan." : "Mic tidak bisa dipakai. Kamu tetap bisa mendengarkan."); }
+  voiceBusy = false;
+  if (voice !== v) return;
+  v.clock = setInterval(listen, 200); sayHere();
+  for (const [id, g] of mates) { g.tries = 0; g.fail = false; g.s = null; callMate(id, g); }
+  drawVoice();
+}
+function leaveVoice(){
+  if (!voice || voiceBusy) return;
+  const v = voice; voice = null; micAt = Date.now(); clearInterval(v.clock);
+  if (v.track) { v.track.onended = null; v.track.stop(); }
+  if (v.ctx) v.ctx.close();
+  for (const g of mates.values()) closeMate(g);
+  sayVoice({ a: "bye" }); duck = 1; applyVol(); drawVoice(); setTimeout(follow, 800);
+}
+async function flipMic(){
+  if (!voice || voiceBusy) return;
+  voiceBusy = true;
+  try { await setMic(!voice.track); } catch { toast("Mic tidak bisa dipakai. Cek izin mic di browser."); }
+  voiceBusy = false; sayHere(); drawVoice();
+}
+// Siapa yang sedang bicara. Lagu dikecilkan selama orang lain bicara.
+const LOUD = .02;
+function listen(){
+  const now = Date.now(), v = voice;
+  if (!v) return;
+  if (v.ear) { const d = new Float32Array(v.ear.fftSize); v.ear.getFloatTimeDomainData(d); if (Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length) > LOUD) v.talk = now; }
+  for (const g of mates.values()) if (linked(g) && g.mic && g.rx && g.rx.getSynchronizationSources) { const r = g.rx.getSynchronizationSources()[0]; if (r && r.audioLevel > LOUD) g.talk = now; }
+  const to = [...mates.values()].some(g => now - g.talk < 1200) ? .35 : 1;
+  if (duck !== to) { duck = to < duck ? Math.max(to, duck - .25) : Math.min(to, duck + .15); applyVol(); }
+  drawVoice();
+}
+function applyVol(){ if (ready) player.setVolume(Math.round(+$("vol").value * duck)); }
+function drawVoice(){
+  const now = Date.now(), here = inVoice(), names = here.map(g => g.name), on = !!voice && !!voice.track;
+  $("joinVoice").hidden = !!voice; $("inVoice").hidden = $("micTop").hidden = !voice; $("room").classList.toggle("voicing", !!voice);
+  for (const b of [$("mic"), $("micTop")]) { b.setAttribute("aria-pressed", on); b.title = on ? "Matikan mic" : "Nyalakan mic"; }
+  setText($("mic"), on ? "Mic nyala" : "Mic mati");
+  const lost = here.filter(g => voice && g.fail).map(g => g.name);
+  setText($("voiceInfo"), voiceBusy && voice && !voice.track ? "Menyiapkan mic…" : lost.length ? "Suara dengan " + lost.join(", ") + " tidak bisa tersambung. Coba pindah ke Wi-Fi atau jaringan lain, lalu gabung lagi."
+    : voice ? (names.length ? "Mengobrol dengan " + names.join(", ") + ". Pakai earphone supaya lagu tidak masuk ke mic." : "Belum ada orang lain di obrolan suara.")
+    : names.length ? names.join(", ") + " sedang di obrolan suara." : "Ngobrol langsung sambil dengar lagu. Suara tidak direkam.");
+  const list = $("people").children, all = [{ id: isHost ? sid : S.host }, ...S.roster];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i].querySelector(".vc"), id = all[i] && all[i].id, mine = id === sid, g = mine ? voice : mates.get(id), show = mine ? !!voice : !!g && !!g.here;
+    e.hidden = !show; if (!show) continue;
+    const mic = mine ? on : g.mic, bad = !mine && !!voice && g.fail, wait = !mine && !!voice && !linked(g) && !bad, talk = mic && !wait && !bad && now - g.talk < 700;
+    e.className = "vc ic" + (mic ? "" : " off") + (talk ? " loud" : "") + (wait ? " wait" : "") + (bad ? " fail" : "");
+    const t = bad ? "Suara tidak tersambung" : wait ? "Menyambungkan suara" : mic ? "Mic nyala" : "Mic mati"; if (e.title !== t) { e.title = t; e.setAttribute("aria-label", t); e.setAttribute("role", "img"); }
+  }
+}
+$("joinVoice").onclick = joinVoice; $("leaveVoice").onclick = leaveVoice; $("mic").onclick = $("micTop").onclick = flipMic;
+if (!window.RTCPeerConnection || !navigator.mediaDevices) $("voice").hidden = true;
+addEventListener("pagehide", () => { if (voice) sayVoice({ a: "bye" }); });
 
 /* ---------- Tampilan ---------- */
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -2443,13 +2632,14 @@ function renderPeople(){
     setText(e, text);
     e.classList.toggle("bad", BAD.includes(st));
   });
+  drawVoice();
 }
 function drawPeople(list){
   const known = new Set([...$("people").children].map(li => li.dataset.id));
   $("people").replaceChildren(...list.map(p => {
     const li = el("li"), name = p.id ? p.name : p.name.replace(/ \(host\)$/, ""), who = el("span", "nm", name);
     if (!p.id) who.append(el("span", "tag", "Host"));
-    who.append(el("span", "st")); li.append(avatar(name), who); li.dataset.id = p.id || name;
+    who.append(el("span", "st")); li.append(avatar(name), who, el("span", "vc ic")); li.dataset.id = p.id || name;
     if (isHost && p.id) { const b = el("button", "", "Jadikan host"); b.setAttribute("aria-label", "Jadikan " + p.name + " host"); b.onclick = () => handover(p.id); li.append(b); }
     return li;
   }));
@@ -2851,7 +3041,7 @@ $("reacts").append(...EMOJI.map(e => {
 }));
 $("rejoin").onclick = () => { localPaused = false; $("rejoin").hidden = true; lastSeek = 0; follow(); };
 fill($("vol"));
-$("vol").oninput = () => { fill($("vol")); if (ready) player.setVolume(+$("vol").value); };
+$("vol").oninput = () => { fill($("vol")); applyVol(); };
 $("seek").oninput = () => { dragging = true; fill($("seek")); $("t0").textContent = fmt(+$("seek").value); };
 $("seek").onchange = () => { dragging = false; act({ t: "seek", pos: +$("seek").value }); };
 $("open").onchange = () => { S.open = $("open").checked; publish(); };
