@@ -670,6 +670,23 @@ summary::after{content:"";width:18px;height:18px;background:var(--dim);-webkit-m
 details[open]>summary{margin-bottom:8px}
 #recapNow{margin-block:4px 12px}
 .code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
+/* Lirik berjalan. Kotak kecilnya selalu setinggi dua baris, jadi kartu tidak naik turun saat lirik berganti. */
+#lyric{display:flex;justify-content:space-between;gap:12px;width:calc(100% - 24px);height:54px;margin-block:22px 6px;padding:6px 16px;border-radius:18px;background:var(--on);color:var(--room);text-align:left}
+#lyricNow{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#lyric .up{display:flex;flex:none}
+.karaoke #lyric{display:none}
+#lyricBox{display:flex;flex-direction:column}
+#lyricBox h2{margin:0}
+#lyricLines{position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask:linear-gradient(transparent,#000 12%,#000 86%,transparent);mask:linear-gradient(transparent,#000 12%,#000 86%,transparent)}
+#lyricLines::-webkit-scrollbar{display:none}
+#lyricList{list-style:none;margin:0;padding:24px 0 45%}
+#lyricList button{display:block;width:100%;padding:7px 8px;background:none;border-radius:14px;text-align:left;font-size:1.5rem;line-height:1.2;font-weight:750;letter-spacing:-.01em;color:var(--dim);overflow-wrap:anywhere;opacity:.72;transform:scale(.86);transform-origin:0 50%;transition:color .4s,opacity .4s,transform .4s}
+#lyricList button:hover{border-color:transparent}
+@media(hover:hover){#lyricList button:hover:not(:disabled){opacity:1}}
+#lyricList .now{color:var(--tint);opacity:1;transform:none}
+#lyricList p{margin:18px 8px}
+#lyricFix{padding-top:8px}
+#lyricFix button{padding-inline:13px}
 #bar{display:none}
 /* Di komputer, kolom kanan ikut diam saat antrean digulir dan chat mengisi sisa tingginya. */
 @media(min-width:801px){
@@ -679,6 +696,8 @@ details[open]>summary{margin-bottom:8px}
   aside section:last-child{flex:1;display:flex;flex-direction:column;min-height:330px;margin:0}
   #people{padding-inline:6px;margin-inline:-6px;max-height:228px;overflow-y:auto;scrollbar-width:thin}
   aside #chat{flex:1;height:auto;min-height:0}
+  .karaoke [data-tab=people]{display:none}
+  .karaoke #lyricBox{flex:1.4;min-height:270px}
 }
 /* Kalau kolom antrean sempit, tombol tiap lagu pindah ke balik ⋯ supaya judulnya terbaca. */
 @media(max-width:1080px){
@@ -775,6 +794,31 @@ details[open]>summary{margin-bottom:8px}
   [data-tab=chat] #play::before{width:22px;height:22px}
   [data-tab=chat] #votes{margin-block:4px 4px}
   [data-tab=chat] #chat{flex:1;height:auto;min-height:110px;margin-bottom:8px}
+  /* Lirik penuh: kartu lagu diringkas seperti di tab Chat, tapi posisi lagunya tetap ada. */
+  #lyric{width:calc(100% - 20px)}
+  [data-tab=chat] #lyric{display:none}
+  #room.karaoke{display:flex;flex-direction:column;--min:700px;height:max(100vh,var(--min));height:max(100dvh,var(--min));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #room.karaoke:is(:has(#votes:not([hidden])),:has(#rejoin:not([hidden]))){--min:760px}
+  #room.karaoke section:not(#lyricBox){display:none}
+  .karaoke .grid{flex:1;min-height:0;display:flex;flex-direction:column}
+  .karaoke .grid>div{flex:none}
+  .karaoke .deck{margin-bottom:12px} .karaoke #aura{bottom:12px}
+  .karaoke aside{flex:1;min-height:0;display:flex;flex-direction:column}
+  #room.karaoke #lyricBox{display:flex;flex:1;min-height:0;margin:0}
+  .karaoke :is(#mine,.peer,.rest,.lights,#from,.oldFrom,#memo,.oldMemo,#recapNow,.vol){display:none}
+  .karaoke :is(#title,.oldTitle){display:block;padding:0;font-size:1.05rem;margin-block:10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .karaoke .ctl{margin-block:0 4px}
+  .karaoke #play{width:46px;height:46px}
+  .karaoke #play::before{width:22px;height:22px}
+}
+/* Layar pendek: judul dan posisi lagu mengalah supaya lirik dan tombolnya muat. */
+@media(max-width:800px) and (max-height:699px){
+  .karaoke :is(#title,.oldTitle,.pos){display:none!important}
+  #room.karaoke{--min:620px}
+  .karaoke .ctl{margin-block:8px 0}
+  .karaoke .deck{margin-bottom:4px} .karaoke #aura{bottom:4px}
+  #lyricList button{padding-block:4px;font-size:1.2rem}
+  #lyricFix{padding-top:2px}
 }
 /* HP sempit: beri ruang supaya nama situs tidak tertimpa tombol. */
 @media(max-width:389px){
@@ -785,6 +829,7 @@ details[open]>summary{margin-bottom:8px}
 }
 @media(max-width:355px){#wait{display:none}#share{gap:0;width:44px;padding:0;font-size:0;flex:none}}
 @media(prefers-reduced-motion:reduce){
+  #lyricList button{transition:none}
   .sorting #queue li{transition:none}
   /* Yang bergeser diganti pudar singkat, supaya perubahan tetap terlihat tanpa membuat pusing. */
   @keyframes soft{from{opacity:0}}
@@ -856,6 +901,7 @@ details[open]>summary{margin-bottom:8px}
         <div id="mine"><button id="pet" type="button"></button><button id="petEdit" type="button" aria-haspopup="dialog" title="Ganti pet">Ganti pet</button></div>
         <div id="crew" aria-hidden="true"></div>
       </div>
+      <button id="lyric" type="button" aria-controls="lyricBox" hidden><span id="lyricNow"></span><span class="ic up" aria-hidden="true"></span><span class="sr">Besarkan lirik</span></button>
       <button id="recapNow" class="main" type="button" hidden>Antrean selesai. Lihat rekapnya</button>
       <div class="row pos">
         <span class="time" id="t0">0:00</span>
@@ -920,6 +966,12 @@ details[open]>summary{margin-bottom:8px}
       </section>
     </div>
     <aside>
+      <section id="lyricBox" aria-labelledby="lyricTitle" hidden>
+        <div class="row"><h2 id="lyricTitle" class="grow">Lirik</h2><button id="lyricClose" type="button">Kecilkan</button></div>
+        <p class="dim" id="lyricSay" role="status" hidden></p>
+        <div id="lyricLines"><ol id="lyricList"></ol></div>
+        <div id="lyricFix" class="row"><span id="lyricLag" class="dim grow" role="status">Lirik tidak pas?</span><button id="lyricLate" type="button">Lambatkan</button><button id="lyricEarly" type="button">Cepatkan</button></div>
+      </section>
       <section data-tab="people">
         <h2>Di room ini</h2>
         <ul id="people"></ul>
@@ -1276,6 +1328,11 @@ function command(c, who, trusted, id = sid){
   }
   else if (c.t === "play" && S.cur) { if (S.done) start(S.items.find(x => x.k === S.cur)); else S.playing = true; }
   else if (c.t === "pause") S.playing = false;
+  else if (c.t === "lag") {
+    const x = S.items.find(x => x.k === c.k);
+    if (!x) return;
+    if (toLag(c.v)) x.lag = toLag(c.v); else delete x.lag;
+  }
   else if (c.t === "seek" && S.cur && Number.isFinite(c.pos)) {
     S.pos = Math.max(0, c.pos); if (ready && loaded === S.cur) player.seekTo(S.pos, true);
     S.running = false; S.done = false;
@@ -1326,6 +1383,7 @@ function mergeSaved(m){
     if (!x || !/^[\w-]{11}$/.test(x.id) || typeof x.k !== "string" || S.items.concat(fresh).some(y => y.k === x.k || y.id === x.id)) continue;
     const item = { k: x.k.slice(0, 16), id: x.id, title: text(x.title, 200) || "Video " + x.id, by: text(x.by, 24), likes: likes(x).filter(u => /^[a-z0-9]{8}$/.test(u)).slice(-50) };
     if (x.memo) item.memo = text(x.memo, 100);
+    if (toLag(x.lag)) item.lag = toLag(x.lag);
     fresh.push(item);
   }
   S.items.push(...fresh);
@@ -1383,6 +1441,7 @@ function act(c){
     const kind = t => t === "play" || t === "pause" ? "play" : t;
     if (kind(c.t) === "play" || c.t === "seek" || c.t === "vote" || c.t === "repeat") for (const [i, o] of outbox) if (kind(o.c.t) === kind(c.t)) outbox.delete(i);
     if (c.t === "like") for (const [i, o] of outbox) if (o.c.t === "like" && o.c.k === c.k) outbox.delete(i);
+    if (c.t === "lag") for (const [i, o] of outbox) if (o.c.t === "lag" && o.c.k === c.k) outbox.delete(i);
     if (c.t === "memo") for (const [i, o] of outbox) if (o.c.t === "memo" && o.c.k === c.k) outbox.delete(i);
     const i = rid(16); outbox.set(i, { c, n: 0 }); push(i);
   }
@@ -2693,6 +2752,7 @@ function render(){
   const line = voting() && S.votes.length ? "Vote lewati: " + S.votes.length + " dari " + need() + " yang dibutuhkan (" + S.votes.map(v => v.name).join(", ") + ")" : "";
   $("votes").hidden = !line; if ($("votes").textContent !== line) $("votes").textContent = line;
   showSuggest(can, rest);
+  lyricTick();
   const key = JSON.stringify([S.items, S.cur, can, byVote, S.fair, songs("favorites").map(x => x.id)]);
   if (drag || key === drawn) return;
   drawn = key; fixTitles();
@@ -2772,6 +2832,7 @@ function showUnread(){ chatTab.textContent = unread ? "Chat (" + (unread > 99 ? 
 for (const b of document.querySelectorAll("#bar button")) b.onclick = () => {
   const order = [...$("bar").querySelectorAll("button")], way = order.indexOf(b) - order.findIndex(x => x.dataset.go === $("room").dataset.tab);
   $("room").dataset.tab = b.dataset.go;
+  karaoke(false);
   // Isi tab masuk dari arah tab yang dipilih. Pemutar tidak ikut bergerak.
   if (way) {
     for (const s of document.querySelectorAll("#room section[data-tab]")) if (s.offsetHeight) s.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateX(" + (way > 0 ? 28 : -28) + "px)" }, {}], { duration: calm.matches ? 150 : 550, easing: EASE });
@@ -2966,6 +3027,135 @@ function tick(){
   checkSoon(loaded === S.cur && d > 40 && !(v && v.isLive) ? d - t : 0);
 }
 
+/* ---------- Lirik berjalan ---------- */
+// Lirik dan waktunya dari LRCLIB. Yang dikirim ke sana hanya judul lagu dan nama channel. Tiap perangkat mencari sendiri.
+// lag: geseran waktu lirik dalam detik, disimpan di lagunya, jadi berlaku untuk semua orang di room.
+const toLag = v => Number.isFinite(v) ? Math.max(-60, Math.min(60, Math.round(v * 2) / 2)) : 0;
+const lyricBook = new Map(), words = s => String(s || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) || [];
+let lyric = { k: null, lines: null, i: -1 }, lagDraft = null, lagTimer = 0, lagTaps = 0, lagTapAt = 0, lyricHold = 0;
+// Judul video tanpa "(Official Video)", "feat.", dan sejenisnya.
+const bareTitle = t => t.replace(/[([【「].*?[)\]】」]/g, " ").replace(/\b(?:official|music|lyrics?|lirik|video|audio|m\/?v|visuali[sz]er|hd|hq|4k)\b/gi, " ").replace(/\s(?:ft|feat|featuring)\b.*$/i, " ").replace(/["'“”‘’|]/g, " ").replace(/\s+/g, " ").trim() || t;
+// Format LRC: "[01:23.45] teks". Satu baris boleh punya beberapa waktu.
+function readLrc(s){
+  const out = [];
+  for (const row of String(s || "").slice(0, 60000).split("\n")) {
+    const at = [...row.matchAll(/\[(\d{1,3}):(\d{1,2}(?:\.\d+)?)\]/g)], text = row.replace(/\[[^\]]*\]/g, "").replace(/<\d+:[\d.]+>/g, "").trim().slice(0, 200) || "♪";
+    for (const m of at) out.push({ t: m[1] * 60 + +m[2], text });
+  }
+  out.sort((a, b) => a.t - b.t);
+  const lines = out.filter((x, i) => x.text !== "♪" || !i || out[i - 1].text !== "♪").slice(0, 400);
+  if (lines.filter(x => x.text !== "♪").length < 4) return null;
+  if (lines[0].t > 2) lines.unshift({ t: 0, text: "♪" });
+  return lines;
+}
+// Yang dipakai: judul dan penyanyinya ada di judul video atau nama channel, lalu yang panjang lagunya paling dekat dengan video.
+function pickLyric(e, d){
+  const have = words(e.title + " " + e.by), flat = have.join(""), asked = words(bareTitle(e.title));
+  let best = null, low = Infinity;
+  for (const x of e.found) {
+    const name = words(bareTitle(x.name)), by = words(x.by), gap = Math.abs(x.d - d);
+    if (!name.length || !by.length || gap > 45 || x.lines.at(-1).t > d + 10 || !name.every(w => have.includes(w)) || by.filter(w => flat.includes(w)).length * 2 < by.length) continue;
+    const score = gap + 6 * asked.filter(w => !name.includes(w) && !by.includes(w)).length;
+    if (score < low) { low = score; best = x.lines; }
+  }
+  return best;
+}
+async function findLyric(e, d){
+  e.busy = true;
+  while (e.asks.length && !pickLyric(e, d)) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000);
+    try {
+      const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(e.asks[0]), { signal: stop.signal, referrerPolicy: "no-referrer" });
+      if (!r.ok) throw new Error(r.status);
+      const list = await r.json();
+      for (const x of Array.isArray(list) ? list : []) {
+        const lines = x && x.syncedLyrics && readLrc(x.syncedLyrics);
+        if (lines && Number.isFinite(x.duration)) e.found.push({ name: String(x.trackName || ""), by: String(x.artistName || ""), d: x.duration, lines });
+      }
+      e.asks.shift(); e.fails = 0;
+    } catch { e.again = Date.now() + 15000 * ++e.fails; break; } finally { clearTimeout(t); }
+  }
+  e.busy = false; e.d = -1; lyricTick();
+}
+function lyricFor(item){
+  const v = ready && loaded === item.k && player.getVideoData && player.getVideoData(), d = v && v.video_id === item.id ? player.getDuration() || 0 : 0;
+  // Lagu ini belum dimuat pemutar: tetap pakai yang sudah tampil.
+  if (!d) return { lines: lyric.k === item.k ? lyric.lines : null, wait: true };
+  if (v.isLive || d > 900) return { lines: null };
+  const title = item.title === "Video " + item.id ? String(v.title || "") : item.title;
+  if (!title) return { lines: null, wait: true };
+  const by = String(v.author || "").replace(/\s+-\s+Topic$/i, "").replace(/VEVO$/i, ""), id = item.id + title + by;
+  let e = lyricBook.get(id);
+  if (!e) {
+    const bare = bareTitle(title), full = words(by).every(w => words(bare).includes(w)) ? bare : bare + " " + by, asks = /\s[-–—]\s/.test(bare) ? [bare, full] : [full, bare];
+    lyricBook.set(id, e = { title, by, asks: [...new Set([...asks, bareTitle(title.split("|")[0])])], found: [], fails: 0, again: 0, d: -1, got: null });
+    if (lyricBook.size > 30) lyricBook.delete(lyricBook.keys().next().value);
+  }
+  if (Math.abs(e.d - d) > 1) { e.d = d; e.got = pickLyric(e, d); }
+  if (!e.got && !e.busy && e.asks.length && e.fails < 4 && Date.now() > e.again) findLyric(e, d);
+  return { lines: e.got, wait: !e.got && (e.busy || (e.asks.length > 0 && e.fails < 4)) };
+}
+const lagOf = item => lagDraft && lagDraft.k === item.k ? lagDraft.v : toLag(item.lag);
+function lyricTick(){
+  if (document.hidden) return;
+  const item = S.items.find(x => x.k === S.cur);
+  if (!item) { if (lyric.k) { lyric = { k: null, lines: null, i: -1 }; $("lyric").hidden = true; karaoke(false); } return; }
+  const { lines, wait } = lyricFor(item), can = isHost || S.open;
+  if (lyric.k !== item.k || lyric.lines !== lines) {
+    const was = $("lyric").hidden; lyric = { k: item.k, lines, i: -1 }; lyricHold = 0;
+    $("lyric").hidden = !lines; $("lyricLines").hidden = $("lyricFix").hidden = !lines; $("lyricLines").scrollTop = 0; $("lyricNow").textContent = "";
+    if (lines && was) $("lyric").animate([{ opacity: 0 }, {}], { duration: calm.matches ? 150 : 700, easing: EASE });
+    $("lyricList").replaceChildren(...(lines || []).map(x => {
+      const li = el("li"), b = el("button", "", x.text); b.type = "button";
+      b.onclick = () => { lyricHold = 0; const now = S.items.find(y => y.k === item.k); act({ t: "seek", pos: Math.max(0, x.t - lagOf(now || item) + .05) }); };
+      li.append(b); return li;
+    }));
+    if (lines) { const li = el("li"); li.append(el("p", "dim", "Lirik dari LRCLIB")); $("lyricList").append(li); }
+  }
+  $("lyricSay").hidden = !!lines; setText($("lyricSay"), lines ? "" : wait ? "Mencari lirik…" : "Lirik lagu ini tidak ditemukan.");
+  if (!lines) return;
+  const lag = lagOf(item);
+  setText($("lyricLag"), lag ? (lag > 0 ? "Lebih cepat " : "Lebih lambat ") + String(Math.abs(lag)).replace(".", ",") + " dtk" : "Lirik tidak pas?");
+  $("lyricLate").hidden = $("lyricEarly").hidden = !can; if (!can && !lag) $("lyricFix").hidden = true; else $("lyricFix").hidden = false;
+  const rows = $("lyricList").querySelectorAll("button");
+  if (rows[0].disabled === can) for (const b of rows) b.disabled = !can;
+  // Seperempat detik lebih awal, supaya sempat dibaca sebelum dinyanyikan.
+  const now = (loaded === item.k ? player.getCurrentTime() || 0 : 0) + lag + .25; let i = 0;
+  while (i + 1 < lines.length && lines[i + 1].t <= now) i++;
+  if (i === lyric.i) return;
+  if (rows[lyric.i]) { rows[lyric.i].classList.remove("now"); rows[lyric.i].removeAttribute("aria-current"); }
+  rows[i].classList.add("now"); rows[i].setAttribute("aria-current", "true");
+  setText($("lyricNow"), lines[i].text);
+  const first = lyric.i < 0; lyric.i = i; lyricScroll(first);
+}
+// Baris yang sedang dinyanyikan dijaga sedikit di atas tengah, kecuali sedang digulir sendiri.
+function lyricScroll(jump){
+  const box = $("lyricLines"), b = $("lyricList").querySelector(".now");
+  if (!b || !box.offsetHeight || Date.now() < lyricHold) return;
+  const li = b.parentNode; box.scrollTo({ top: li.offsetTop + li.offsetHeight / 2 - box.clientHeight * .4, behavior: jump || calm.matches ? "auto" : "smooth" });
+}
+function karaoke(on){
+  const room = $("room"); if (room.classList.contains("karaoke") === on) return;
+  room.classList.toggle("karaoke", on); $("lyricBox").hidden = !on;
+  if (!on) return;
+  if (small.matches) scrollTo(0, 0);
+  lyricHold = 0; lyricScroll(true); $("lyricBox").animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(20px)" }, {}], { duration: calm.matches ? 150 : 550, easing: EASE });
+}
+$("lyric").onclick = () => { karaoke(true); $("lyricClose").focus({ preventScroll: true }); };
+$("lyricClose").onclick = () => { karaoke(false); if (!$("lyric").hidden) $("lyric").focus({ preventScroll: true }); };
+for (const t of ["wheel", "touchmove"]) $("lyricLines").addEventListener(t, () => { lyricHold = Date.now() + 4000; }, { passive: true });
+new ResizeObserver(() => lyricScroll(true)).observe($("lyricLines"));
+// Ketukan beruntun dikirim sekali. Setelah lima ketukan langkahnya membesar, untuk video dengan intro panjang.
+function shiftLyric(way){
+  const item = S.items.find(x => x.k === S.cur); if (!item) return;
+  const now = Date.now(); lagTaps = now - lagTapAt < 1200 ? lagTaps + 1 : 1; lagTapAt = now;
+  const v = toLag(lagOf(item) + way * (lagTaps > 5 ? 2 : .5)); lagDraft = { k: item.k, v }; lyricHold = 0; lyricTick();
+  clearTimeout(lagTimer);
+  lagTimer = setTimeout(() => { act({ t: "lag", k: item.k, v }); lagTimer = setTimeout(() => { lagDraft = null; lyricTick(); }, 4000); }, 500);
+}
+$("lyricLate").onclick = () => shiftLyric(-1);
+$("lyricEarly").onclick = () => shiftLyric(1);
+
 /* ---------- Interaksi ---------- */
 rise(document.querySelector("#lobby h1"), 0, true);
 if (resuming) { $("go").textContent = "Masuk lagi"; $("intro").textContent = "Room ini tersimpan di perangkatmu, lengkap dengan antrean dan chat-nya."; }
@@ -3029,6 +3219,7 @@ $("enter").onsubmit = e => {
   if (loved(me)) setTimeout(welcome, calm.matches ? 300 : 1800);
   render(); arrive(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
+  setInterval(lyricTick, 250);
   setInterval(beat, 2000); turnDance(); danceClock = setInterval(turnDance, 1000);
   setInterval(keepAwake, 1000);
   setInterval(() => { bestRtt = Infinity; nameDays(); }, 60000);
