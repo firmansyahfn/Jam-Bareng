@@ -601,6 +601,11 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #float{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 #float>div{position:absolute;bottom:70px;text-align:center;font-size:2.6rem;line-height:1.1;animation:rise 3s ease-out forwards}
 #float>div>span{display:block;font-size:.8rem;font-weight:600;background:var(--panel);border-radius:10px;padding:2px 8px}
+#float>.love{animation:rise 3.6s ease-out forwards;bottom:40px}
+#greet{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:20px;pointer-events:none;animation:greet 4.6s ease both}
+#greet p{margin:0;padding:22px 30px;border-radius:26px;background:var(--text);color:var(--bg);text-align:center;box-shadow:0 12px 40px #0006}
+#greet b{display:block;font-size:1.7rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+@keyframes greet{0%,100%{opacity:0}10%,85%{opacity:1}}
 @keyframes rise{0%{opacity:0;transform:translateY(20px)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-38vh)}}
 #msg{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--text);color:var(--bg);font-weight:600;padding:12px 20px;border-radius:22px}
 #rejoin,#recapNow{width:calc(100% - 24px)}
@@ -776,7 +781,7 @@ details[open]>summary{margin-bottom:8px}
   .playing #weather i{animation-play-state:paused}
   button:hover>.pic img,#results button:hover img{transform:none}
   .art circle,.playing .eq i,.playing .rings circle,.pet g,.pet .nt,.pet .zz,.pet .tear,.em,.sky g,.sky path,.lights i,.typing,.typing i{animation:none!important}:is(.hearts i,.talk){animation-name:p-by}.pet[data-react=cry] .tear{opacity:1}.dance .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=l] .aR{transform:rotate(-105deg)}.pet[data-react=tos][data-side=r] .aL{transform:rotate(105deg)}.pet[data-react=tos][data-side=r] .aR{transform:none}.pet[data-react=tos] .em{opacity:1}.eq i{transform:scaleY(.7)}
-  #float>div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
+  #float>div,#float>.love{animation-name:fade}@keyframes fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 }
 </style>
 </head>
@@ -980,18 +985,18 @@ const store = {
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const hash = new URLSearchParams(location.hash.slice(1)).get("room") || "";
 let code = /^[a-z0-9]{10}$/.test(hash) ? hash : "";
-// Room milik perangkat ini juga disimpan di localStorage, jadi bisa dibuka lagi lain hari. Simpanan per tab dipakai saat halaman dimuat ulang.
+// Setiap orang di room, host maupun tamu, menyimpan room-nya di localStorage, jadi siapa pun bisa membukanya lagi lain hari. Simpanan per tab dipakai saat halaman dimuat ulang.
 const ROOMS = 5, roomKey = c => "room:" + c;
 const readRoom = k => { try { const r = JSON.parse(localStorage.getItem(k)); return r && r.S && Array.isArray(r.S.items) && "room:" + r.code === k ? r : null; } catch { return null; } };
 function savedRooms(){
   try { return Object.keys(localStorage).filter(k => k.startsWith("room:")).map(readRoom).filter(Boolean).sort((a, b) => b.at - a.at); } catch { return []; }
 }
 const dropRoom = c => { try { localStorage.removeItem(roomKey(c)); } catch {} };
-// keeper: perangkat ini pernah jadi host room ini. guestHere: di tab ini, terakhir kali ia masuk sebagai tamu.
+// keeper: room ini sudah tersimpan di perangkat ini. guestHere: belum lama ini ia ada di room sebagai tamu, jadi host-nya mungkin masih ada.
 let saved = null, keeper = false, guestHere = false, savedAt = 0;
 function openSaved(){
   const tab = store.get("host"), here = tab && tab.code === code ? tab : null, kept = readRoom(roomKey(code));
-  keeper = !!kept; guestHere = !!(here && here.guest);
+  keeper = !!kept; guestHere = here ? !!here.guest : !!kept && !kept.host && Date.now() - kept.at < 600000;
   saved = here && here.S && !(kept && kept.at > (here.at || 0)) ? here : kept;
   return !!saved;
 }
@@ -1275,6 +1280,31 @@ function mergePast(list){
   if (next.length === past.length && next.every((m, i) => m.k === past[i].k)) return;
   past = next; drawPast();
 }
+// Yang membuka room duluan belum tentu punya simpanan terbaru. Yang masuk belakangan menitipkan lagu dan chat yang lebih baru ke host, sekali saja.
+let offered = "";
+function offerSaved(){
+  if (isHost || !saved || !S.rise || S.rise === offered || saved.S.rise === S.rise || !(saved.at > S.base)) return;
+  offered = S.rise;
+  const i = rid(16); outbox.set(i, { c: { t: "merge", items: saved.S.items, log: cleanPast(saved.past || saved.S.log) }, n: 0 }); push(i);
+}
+function mergeSaved(m){
+  if (!S.rise) return;
+  const fresh = [], text = (v, n) => String(v || "").slice(0, n), had = past.length ? past.map(x => x.k).join() : "";
+  for (const x of Array.isArray(m.items) ? m.items : []) {
+    if (S.items.length + fresh.length >= MAX) break;
+    if (!x || !/^[\w-]{11}$/.test(x.id) || typeof x.k !== "string" || S.items.concat(fresh).some(y => y.k === x.k || y.id === x.id)) continue;
+    const item = { k: x.k.slice(0, 16), id: x.id, title: text(x.title, 200) || "Video " + x.id, by: text(x.by, 24), likes: likes(x).filter(u => /^[a-z0-9]{8}$/.test(u)).slice(-50) };
+    if (x.memo) item.memo = text(x.memo, 100);
+    fresh.push(item);
+  }
+  S.items.push(...fresh);
+  // Kalau tidak ada lagu yang sedang berjalan, lagu pertama disiapkan tanpa langsung diputar.
+  if (fresh.length && (!S.cur || S.done)) { start(fresh[0]); S.playing = false; }
+  mergePast(cleanPast(m.log).map(x => ({ k: x.k.slice(0, 16), who: text(x.who, 24), text: text(x.text, 300), at: Number.isFinite(x.at) ? x.at : undefined,
+    re: x.re && typeof x.re === "object" ? { k: text(x.re.k, 16), who: text(x.re.who, 24), text: text(x.re.text, 120) } : undefined })));
+  if (past.map(x => x.k).join() !== had) send({ t: "past", log: past });
+  if (fresh.length) { arrange(); publish(); }
+}
 function drawPast(){
   const c = $("chat"), below = c.scrollHeight - c.scrollTop;
   c.replaceChildren(); said.clear();
@@ -1304,11 +1334,11 @@ function publish(measure = true){
 }
 // Room yang masih kosong tidak disimpan. Yang disimpan hanya beberapa room terakhir.
 function keepRoom(now = false){
-  if (!(isHost || (keeper && S.host)) || !S.term || (!now && Date.now() - savedAt < 4000)) return;
+  if (!(isHost || S.host) || !S.term || (!now && Date.now() - savedAt < 4000)) return;
   if (!keeper && !S.items.length && !past.some(m => m.who)) return;
   savedAt = Date.now();
   try {
-    localStorage.setItem(roomKey(code), JSON.stringify({ code, S, past, me, at: savedAt }));
+    localStorage.setItem(roomKey(code), JSON.stringify({ code, S, past, me, host: isHost, at: savedAt }));
     if (!keeper) { keeper = true; for (const x of savedRooms().slice(ROOMS)) dropRoom(x.code); }
   } catch {}
 }
@@ -1391,6 +1421,7 @@ function fromGuest(id, name, m){
   if (m.t === "ping") { g.st = toStatus(m.st); g.bg = !!m.bg; if (toPet(m.pet) !== g.pet || toWear(m.wear) !== g.wear) { g.pet = toPet(m.pet); g.wear = toWear(m.wear); publish(); } }
   if (m.t === "need") { lastFull = 0; publish(); }
   else if (m.t === "past") { if (Date.now() - (g.past || 0) > 1000) { g.past = Date.now(); transmit({ t: "past", log: past }, id); } }
+  else if (m.t === "merge") { if (!g.merged) { g.merged = true; mergeSaved(m); } }
   else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
   else if (m.t === "pat" && Date.now() - (g.pat || 0) < 250) return;
@@ -1448,6 +1479,7 @@ function accept(from, next){
   // Yang baru masuk atau masuk lagi langsung melihat chat sebelumnya.
   showLog(first);
   if (moved) for (const [i, o] of outbox) if (!["add", "addMany", "chat", "memo"].includes(o.c.t)) outbox.delete(i);
+  if (moved) offerSaved();
   // Jam tiap perangkat berbeda, jadi selisihnya diukur ulang terhadap host baru.
   if (moved) { bestRtt = Infinity; lastSeek = Date.now(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 250); }
   render(); follow();
@@ -1491,6 +1523,8 @@ function comeBack(){
 }
 function promote(handed = false){
   const resumed = resuming, old = S.hostName, oldId = S.host, now = Date.now();
+  // Room dibuka dari simpanan. base: umur simpanannya, supaya yang punya simpanan lebih baru bisa melengkapi.
+  if (resumed) { S.rise = rid(8); S.base = saved.at || 0; }
   S.pos = target(); offset = 0; resuming = false; isHost = true;
   localPaused = false; $("rejoin").hidden = true;
   S.term = Math.max(S.term, oldTerm) + 1; S.host = sid; guests.clear(); lastFull = 0;
@@ -2572,7 +2606,22 @@ function splitDay(m){
   if (day === lastDay) return;
   const li = el("li", "note day"); li.dataset.at = m.at; lastDay = day; $("chat").append(li); nameDays();
 }
-function showNote(m, old){ splitDay(m); addChat(el("li", "note", String(m.text)), old); }
+/* Sapaan khusus. Ia melihat sapaannya sendiri, dan yang lain melihat hati beterbangan saat ia datang. */
+const LOVED = ["ririn", "sanchai"], loved = n => LOVED.includes(String(n).trim().toLowerCase());
+function hearts(n = 16){
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const d = el("div", "love", ["❤️", "💖", "💕"][i % 3]); d.style.left = 4 + Math.random() * 86 + "%"; d.style.fontSize = 1.4 + Math.random() * 1.8 + "rem";
+    d.onanimationend = () => d.remove(); $("float").append(d);
+  }, i * 140);
+}
+function welcome(){
+  const box = el("div"), card = el("p"); box.id = "greet"; box.setAttribute("role", "status");
+  card.append(el("b", "", "Hai, " + me[0].toUpperCase() + me.slice(1) + " ♥"), el("span", "", "Senang kamu datang. Yuk, dengar lagu bareng."));
+  document.body.append(box); box.append(card); hearts(); setTimeout(() => box.remove(), 4600);
+}
+function showNote(m, old){
+  if (!old && String(m.text).endsWith(" bergabung") && loved(m.text.slice(0, -10)) && m.text.slice(0, -10) !== me) hearts();
+  splitDay(m); addChat(el("li", "note", String(m.text)), old); }
 function showReact(m){
   if ($("float").children.length >= 30) return;
   const r = MOVES[m.e] && reactor(m), d = el("div", "", String(m.e));
@@ -2672,6 +2721,7 @@ $("enter").onsubmit = e => {
   $("lobby").hidden = true; $("room").hidden = false; scrollTo(0, 0); showRole();
   // Host yang memuat ulang halaman: riwayatnya diambil dari simpanan tab ini.
   if (resuming) { past = cleanPast(saved.past || saved.S.log); drawPast(); }
+  if (loved(me)) setTimeout(welcome, calm.matches ? 300 : 1800);
   render(); arrive(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
   setInterval(beat, 2000); turnDance(); danceClock = setInterval(turnDance, 1000);
