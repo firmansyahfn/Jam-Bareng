@@ -1727,6 +1727,19 @@ async function keepAwake(){
 // Suara dikirim langsung antar-perangkat lewat WebRTC. MQTT hanya mempertemukan mereka, lewat kanal "v" yang didengar semua orang.
 // Yang sid-nya lebih kecil selalu menelepon, jadi tidak ada panggilan ganda.
 const VOICE_MAX = 6, ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+// Server perantara (TURN) dari Metered, dipakai hanya kalau sambungan langsung tidak bisa. Suaranya tetap terenkripsi antar-perangkat.
+// Kunci ini memang untuk dipakai di halaman web: hanya bisa mengambil alamat server perantara. Jangan pernah menaruh Secret Key di sini.
+const TURN = "https://dengarbareng.metered.live/api/v1/turn/credentials?apiKey=484f68cf380f7dd9695483eb6518faf63cab";
+let relays = [], relayBusy = null;
+// Tanpa server perantara pun sambungan langsung tetap dicoba.
+function getRelays(){
+  if (relays.length) return Promise.resolve();
+  return relayBusy = relayBusy || (async () => {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 5000);
+    try { const l = await (await fetch(TURN, { signal: stop.signal })).json(); if (Array.isArray(l)) relays = l.filter(x => x && /^turns?:/.test(x.urls)); } catch {}
+    clearTimeout(t); relayBusy = null;
+  })();
+}
 const mates = new Map(), linked = g => !!g.pc && g.pc.connectionState === "connected", inVoice = () => [...mates.values()].filter(g => g.here);
 let voice = null, micAt = 0, voiceBusy = false, duck = 1;
 async function sayVoice(m, to){
@@ -1777,7 +1790,7 @@ function hear(id, name, m){
 }
 function newCall(g, s){
   closeMate(g);
-  const pc = g.pc = new RTCPeerConnection({ iceServers: ICE }); g.s = s; g.since = Date.now();
+  const pc = g.pc = new RTCPeerConnection({ iceServers: [...ICE, ...relays] }); g.s = s; g.since = Date.now();
   pc.ontrack = e => {
     const a = g.audio = el("audio"); a.autoplay = true; a.setAttribute("playsinline", ""); a.srcObject = new MediaStream([e.track]); g.rx = e.receiver;
     document.body.append(a); sound(g);
@@ -1790,7 +1803,7 @@ function newCall(g, s){
   return pc;
 }
 // Setelah tiga kali gagal tetap dicoba lagi tiap 15 detik, karena HP satunya bisa saja baru aktif kembali.
-function retry(g){ closeMate(g); if (++g.tries >= 3) { g.fail = true; g.failAt = Date.now(); } }
+function retry(g){ closeMate(g); getRelays(); if (++g.tries >= 3) { g.fail = true; g.failAt = Date.now(); } }
 // Tahap terakhir yang tercapai, supaya penyebab macetnya bisa dibaca di layar.
 const routes = sdp => [...new Set([...sdp.matchAll(/^a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\w+)/gm)].map(m => m[1].endsWith(".local") ? "mdns" : (m[1].includes(":") ? "6" : "4") + m[2]))].join(",") || "kosong";
 function whyNot(g){
@@ -1799,8 +1812,11 @@ function whyNot(g){
 }
 // Alamat jaringan dikumpulkan dulu, supaya cukup satu pesan yang harus sampai.
 const gather = pc => new Promise(ok => {
-  if (pc.iceGatheringState === "complete") return ok();
-  setTimeout(ok, 3000); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") ok(); });
+  const done = () => pc.iceGatheringState === "complete" || pc.signalingState === "closed";
+  if (done()) return ok();
+  // Kalau server perantara dipakai, alamatnya ditunggu sedikit lebih lama.
+  setTimeout(() => { if (done() || !relays.length || / typ relay/.test(pc.localDescription ? pc.localDescription.sdp : "")) ok(); else setTimeout(ok, 3000); }, 3000);
+  pc.addEventListener("icegatheringstatechange", () => { if (done()) ok(); });
 });
 async function callMate(id, g){
   if (!voice || voiceBusy || !g.here || g.pc || (g.fail && Date.now() - g.failAt < 15000) || sid > id) return;
@@ -1859,8 +1875,9 @@ async function joinVoice(){
   if (inVoice().length >= VOICE_MAX - 1) { toast("Obrolan suara sudah penuh, paling banyak " + VOICE_MAX + " orang."); return; }
   const v = voice = { track: null, talk: 0 }; voiceBusy = true; heldTold = false; drawVoice();
   try { v.ctx = new AudioContext(); v.ctx.resume().catch(() => {}); } catch {}
+  relays = []; const ask = getRelays();
   try { await setMic(true); } catch (e) { toast(e.name === "NotAllowedError" ? "Mic belum diizinkan. Kamu tetap bisa mendengarkan." : "Mic tidak bisa dipakai. Kamu tetap bisa mendengarkan."); }
-  voiceBusy = false;
+  await ask; voiceBusy = false;
   if (voice !== v) return;
   v.clock = setInterval(listen, 200); sayHere();
   for (const [id, g] of mates) { g.tries = g.step = 0; g.fail = false; g.s = null; g.err = ""; g.asked = Date.now(); callMate(id, g); }
