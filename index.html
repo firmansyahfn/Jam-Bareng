@@ -545,7 +545,8 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #voice .row>button{flex:1}
 #voiceInfo,#voiceWhy{margin:8px 0 0}
 #voiceWhy{overflow-wrap:anywhere}
-#loudWay{margin-top:10px;width:100%;font-size:.9rem}
+#voiceTest{margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+#loudWay,#tryVoice{margin-top:10px;width:100%;font-size:.9rem}
 #micTop{padding:0;width:46px;flex:none;font-size:0;gap:0}
 :is(#mic,#micTop)[aria-pressed=true]{background:var(--alt);color:var(--onalt);border-color:transparent}
 .vc{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dim)}
@@ -926,6 +927,8 @@ details[open]>summary{margin-bottom:8px}
           <div class="row" id="inVoice" hidden><button id="mic" class="ic" type="button" aria-pressed="false">Mic mati</button><button id="leaveVoice" type="button">Keluar suara</button></div>
           <p class="dim" id="voiceInfo" role="status"></p>
           <p class="dim" id="voiceWhy" hidden></p>
+          <button id="tryVoice" type="button" hidden>Cek suara</button>
+          <p class="dim" id="voiceTest" role="status" hidden></p>
           <button id="loudWay" type="button" aria-pressed="false" hidden></button>
         </div>
         <div class="row tabs meta"><span class="dim grow"><span id="codeLine">Kode room: <b class="code"></b></span></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
@@ -1764,7 +1767,8 @@ function sound(g){
     try { const src = c.createMediaStreamSource(a.srcObject), gain = c.createGain(), cap = c.createDynamicsCompressor(); gain.gain.value = 2.5; src.connect(gain).connect(cap).connect(c.destination); g.wire = [src, gain, cap]; } catch { g.wire = null; }
   } else if (!loudWay && g.wire) { g.wire.forEach(n => n.disconnect()); g.wire = null; }
   // Elemennya tetap berjalan tanpa suara, karena Chrome butuh itu supaya jalur kedua mendapat suara.
-  a.muted = !!g.wire;
+  // Selama Web Audio belum benar-benar berjalan, elemen ini tetap berbunyi supaya tidak pernah sunyi di kedua jalur.
+  a.muted = !!g.wire && c.state === "running";
   if (a.paused) a.play().catch(() => { if (g.audio === a && !heldTold) { heldTold = true; toast("Sentuh layar untuk mendengar " + g.name + "."); } });
 }
 // HP bisa menghentikan suara teman saat video mulai, mic berubah, atau aplikasi ditutup sebentar. Setiap sentuhan dan tiap 2 detik dicoba lagi.
@@ -1874,7 +1878,7 @@ async function joinVoice(){
   if (voice) return;
   if (inVoice().length >= VOICE_MAX - 1) { toast("Obrolan suara sudah penuh, paling banyak " + VOICE_MAX + " orang."); return; }
   const v = voice = { track: null, talk: 0 }; voiceBusy = true; heldTold = false; drawVoice();
-  try { v.ctx = new AudioContext(); v.ctx.resume().catch(() => {}); } catch {}
+  try { v.ctx = new AudioContext(); v.ctx.onstatechange = () => { if (voice === v) for (const g of mates.values()) if (g.audio) g.audio.muted = !!g.wire && v.ctx.state === "running"; }; v.ctx.resume().catch(() => {}); } catch {}
   relays = []; const ask = getRelays();
   try { await setMic(true); } catch (e) { toast(e.name === "NotAllowedError" ? "Mic belum diizinkan. Kamu tetap bisa mendengarkan." : "Mic tidak bisa dipakai. Kamu tetap bisa mendengarkan."); }
   await ask; voiceBusy = false;
@@ -1908,12 +1912,40 @@ function listen(){
   if (duck !== to) { duck = to < duck ? Math.max(to, duck - .25) : Math.min(to, duck + .15); applyVol(); }
   drawVoice();
 }
+// Mengukur suara masuk dan keluar selama 5 detik, supaya terlihat di sisi mana suaranya hilang.
+async function voiceStats(g){
+  const o = { got: 0, heard: 0, power: 0, sent: 0, mic: 0, time: g.audio ? g.audio.currentTime : 0 };
+  for (const x of (await g.pc.getStats()).values()) {
+    if (x.type === "inbound-rtp") { o.got = x.packetsReceived || 0; o.heard = x.totalSamplesReceived || 0; o.power = x.totalAudioEnergy || 0; }
+    else if (x.type === "outbound-rtp") o.sent = x.packetsSent || 0;
+    else if (x.type === "media-source") o.mic = x.totalAudioEnergy || 0;
+  }
+  return o;
+}
+async function tryVoice(){
+  const list = [...mates.values()].filter(linked), out = $("voiceTest"), b = $("tryVoice");
+  if (!voice || !list.length || b.disabled) return;
+  b.disabled = true; out.hidden = false; out.textContent = "Mengukur 5 detik. Kalian berdua bicara terus, ya…";
+  try {
+    const old = await Promise.all(list.map(voiceStats)); await new Promise(ok => setTimeout(ok, 5000));
+    const lines = await Promise.all(list.map(async (g, i) => {
+      if (!linked(g)) return g.name + ": sambungannya terputus saat diukur.";
+      const n = await voiceStats(g), a = old[i], d = Object.fromEntries(Object.keys(n).map(k => [k, n[k] - a[k]])), stopped = !g.audio || g.audio.paused || d.time < 1;
+      const come = d.got < 10 ? "suaranya tidak sampai ke perangkat ini" : stopped || (n.heard > 0 && d.heard < 9600) ? "suaranya sampai, tapi browser ini tidak memutarnya" : d.power < .0005 ? "sambungannya jalan, tapi yang diterima sunyi" : "suaranya diterima dan diputar. Kalau tidak terdengar, cek volume atau ganti jalur suara";
+      const go = !voice || !voice.track ? "mic-mu mati" : d.sent < 10 ? "suaramu tidak terkirim" : d.mic < .0005 && n.mic > 0 ? "mic-mu terkirim, tapi sunyi" : "suaramu terkirim";
+      return g.name + ": " + come + "; " + go + ".\nKode " + [d.got, d.heard, d.power.toFixed(4), g.audio ? (g.audio.paused ? "henti" : "putar") + (g.audio.muted ? "-bisu" : "") : "kosong", d.time.toFixed(1), voice && voice.ctx ? voice.ctx.state : "-", g.wire ? "B" : "A", d.sent, d.mic.toFixed(4)].join(" / ");
+    }));
+    out.textContent = lines.join("\n") + (voice && voice.track ? "\nMic: " + (voice.track.label || "tanpa nama") : "");
+  } catch (e) { out.textContent = "Pengukuran gagal: " + brief(String(e && e.message)); }
+  b.disabled = false;
+}
+$("tryVoice").onclick = tryVoice;
 function applyVol(){ if (ready) player.setVolume(Math.round(+$("vol").value * duck)); }
 function drawVoice(){
   const now = Date.now(), here = inVoice(), names = here.map(g => g.name), on = !!voice && !!voice.track;
   const stuck = here.filter(g => voice && !voiceBusy && !linked(g) && now - g.asked > 12000);
   $("voiceWhy").hidden = !stuck.length; setText($("voiceWhy"), stuck.map(whyNot).join(" "));
-  $("loudWay").hidden = !here.some(g => voice && linked(g)); $("loudWay").setAttribute("aria-pressed", loudWay); setText($("loudWay"), loudWay ? "Pakai jalur suara biasa" : "Teman tidak terdengar? Ganti jalur suara");
+  $("loudWay").hidden = $("tryVoice").hidden = !here.some(g => voice && linked(g)); if (!voice) $("voiceTest").hidden = true; $("loudWay").setAttribute("aria-pressed", loudWay); setText($("loudWay"), loudWay ? "Pakai jalur suara biasa" : "Teman tidak terdengar? Ganti jalur suara");
   $("joinVoice").hidden = !!voice; $("inVoice").hidden = $("micTop").hidden = !voice; $("room").classList.toggle("voicing", !!voice);
   for (const b of [$("mic"), $("micTop")]) { b.setAttribute("aria-pressed", on); b.title = on ? "Matikan mic" : "Nyalakan mic"; }
   setText($("mic"), on ? "Mic nyala" : "Mic mati");
