@@ -814,6 +814,31 @@ details[open]>summary{margin-bottom:8px}
   .karaoke #play{width:46px;height:46px}
   .karaoke #play::before{width:22px;height:22px}
 }
+/* Kartu lagu dibuat muat satu layar di HP. Tingkatnya (data-fit) dan ukuran pet (--pw) dipilih oleh fitCard(), dari yang paling longgar.
+   1: tombol diringkas. 2: pet pindah ke samping judul. 3: judul dan catatan satu baris.
+   4: hanya judul. Pengirim dan catatannya tetap ada di antrean. 5: nama pet ikut disembunyikan. */
+@media(max-width:800px){
+  #room[data-fit] .stand.many :is(#mine,.peer,.rest){--w:var(--pw)}
+  #room[data-fit] .stand:not(.many) #mine:not(:has(.none)){width:var(--pw)}
+  [data-fit] #play{width:52px;height:52px}
+  [data-fit] #play::before{width:24px;height:24px}
+  [data-fit] .ctl{margin-block:2px 4px}
+  [data-fit] #next:not([aria-pressed]){flex:none;gap:0;width:44px;padding:0;font-size:0}
+  [data-fit] #next:not([aria-pressed])~#sync{margin-left:0}
+  [data-fit] #next:not([aria-pressed])~.vol{flex:1;min-width:0}
+  [data-fit] :is(#title,.oldTitle){margin-top:8px}
+  [data-fit]:not([data-fit="1"]) .stand.few{flex-wrap:nowrap;column-gap:6px}
+  [data-fit]:not([data-fit="1"]) .few #song{flex:1 1 0;align-self:flex-start}
+  [data-fit]:not([data-fit="1"]) .few>.lights{display:none}
+  [data-fit]:not([data-fit="1"]) :is(#memo,.oldMemo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:4px 12px;margin-bottom:4px;font-size:.9rem;border:solid transparent;border-width:2px 0}
+  [data-fit]:not([data-fit="1"]) :is(#from,.oldFrom){margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  [data-fit]:not([data-fit="1"]) #lyric{margin-block:16px 2px}
+  [data-fit]:not([data-fit="1"]) .many+#lyric{margin-top:8px}
+  #room:is([data-fit="3"],[data-fit="4"],[data-fit="5"]) :is(#title,.oldTitle){font-size:1.2rem;-webkit-line-clamp:1}
+  #room:is([data-fit="3"],[data-fit="4"],[data-fit="5"]) :is(#memo,.oldMemo){-webkit-line-clamp:1}
+  #room:is([data-fit="3"],[data-fit="4"],[data-fit="5"]) #lyric{height:46px;font-size:.92rem}
+  #room:is([data-fit="4"],[data-fit="5"]) :is(#from,.oldFrom,#memo,.oldMemo),#room[data-fit="5"] .many .pn{display:none}
+}
 /* Layar pendek: judul dan posisi lagu mengalah supaya lirik dan tombolnya muat. */
 @media(max-width:800px) and (max-height:699px){
   .karaoke :is(#title,.oldTitle,.pos){display:none!important}
@@ -3144,6 +3169,28 @@ function lyricScroll(jump){
   if (!b || !box.offsetHeight || Date.now() < lyricHold) return;
   const li = b.parentNode; box.scrollTo({ top: li.offsetTop + li.offsetHeight / 2 - box.clientHeight * .4, behavior: jump || calm.matches ? "auto" : "smooth" });
 }
+/* Kartu lagu di HP dimuatkan di antara header dan bilah bawah. Yang mengalah dulu tombol, lalu letak dan ukuran pet. Video tidak pernah dikecilkan. */
+// Tinggi layar terkecil (svh), supaya kartunya tidak berubah-ubah saat bilah alamat browser muncul dan hilang.
+const shortest = el("div"); shortest.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none"; document.body.append(shortest);
+const deckBox = document.querySelector(".deck");
+function fitCard(){
+  const room = $("room"), set = (level, w) => { if (level === null) { delete room.dataset.fit; room.style.removeProperty("--pw"); } else { room.dataset.fit = level; room.style.setProperty("--pw", w + "px"); } };
+  if (room.hidden || !small.matches || room.matches('.empty,.karaoke,[data-tab="chat"]')) { set(null); return; }
+  // Selama judul berganti, tinggi kartunya sedang dianimasikan. Diukur lagi sesudahnya.
+  if (grow && grow.playState === "running") { grow.addEventListener("finish", fitCard, { once: true }); return; }
+  const stand = $("mine").parentNode, few = stand.matches(".few"), many = stand.matches(".many");
+  const space = shortest.offsetHeight - $("bar").offsetHeight - (deckBox.getBoundingClientRect().top + scrollY) - 6, over = () => deckBox.offsetHeight - space;
+  set(null); if (over() <= 0) return;
+  const full = Math.floor($("pet").offsetWidth) || 74, least = many && !few ? [60, 54, 48, 44, 36, 32] : [84, 76, 54, 48, 40, 36];
+  for (let level = 1; level < 6; level++) {
+    // Berdampingan dengan judul, dua atau tiga pet tidak boleh menghabiskan lebarnya.
+    let w = level > 1 && few ? Math.min(full, Math.floor(deckBox.clientWidth * .42 / stand.style.getPropertyValue("--n"))) : full;
+    set(level, w);
+    while (over() > 0 && w > least[level]) set(level, w = Math.max(least[level], w - 4));
+    if (over() <= 0) return;
+  }
+}
+new ResizeObserver(fitCard).observe(deckBox); new ResizeObserver(fitCard).observe(shortest); new ResizeObserver(fitCard).observe(document.querySelector("#room header"));
 function karaoke(on){
   const room = $("room"); if (room.classList.contains("karaoke") === on) return;
   room.classList.toggle("karaoke", on); $("lyricBox").hidden = !on;
