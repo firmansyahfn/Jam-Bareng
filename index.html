@@ -96,6 +96,12 @@ h2{font-size:1.2rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
 .enter{width:100%;max-width:470px;margin:auto;padding:40px 28px}
 .enter .dim{font-size:1.05rem}
 .enter label{display:block;margin:26px 0 8px;font-weight:600}
+#rooms{margin-top:30px}
+#roomList li{display:flex;gap:8px;align-items:center;margin-top:8px}
+#roomList .open{flex:1;min-width:0;display:block;padding:9px 18px;text-align:left}
+#roomList .open>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#roomList .open .dim{font-size:.88rem;font-weight:400}
+#roomList .del{flex:none}
 #love{margin:32px 0 0;font-size:.95rem;line-height:1.5}
 #love :is(span,b){color:var(--tint)}
 .enter form button,#install{width:100%;margin-top:12px;min-height:50px}
@@ -558,6 +564,8 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #chat .av{width:30px;height:30px;font-size:.85rem}
 #chat .say{min-width:0;line-height:1.4}
 #chat b{display:block;color:var(--tint);font-size:.85rem;font-weight:700}
+#chat time{display:block;margin-top:2px;font-size:.72rem;line-height:1.2;text-align:right;opacity:.75;font-weight:400}
+#chat .day{margin-block:18px 4px;font-weight:700}
 #chat .note{display:block;color:var(--dim);font-size:.85rem;text-align:center}
 /* Balas pesan dan sebut nama. Di perangkat dengan mouse, tombol balas muncul saat pesan ditunjuk. */
 #chat .answer{--i:var(--i-reply);flex:none;align-self:center;gap:0;width:36px;min-height:36px;padding:0;background:none;color:var(--dim)}
@@ -782,6 +790,10 @@ details[open]>summary{margin-bottom:8px}
     <input type="text" id="name" maxlength="24" autocomplete="nickname" required>
     <button class="main" id="go">Buat room</button>
   </form>
+  <section id="rooms" aria-labelledby="roomsTitle" hidden>
+    <h2 id="roomsTitle">Lanjutkan room</h2>
+    <ul id="roomList"></ul>
+  </section>
   <form id="join">
     <label for="invite">Sudah punya undangan?</label>
     <input type="text" id="invite" placeholder="Tempel link atau ketik kode room" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -968,12 +980,28 @@ const store = {
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const hash = new URLSearchParams(location.hash.slice(1)).get("room") || "";
 let code = /^[a-z0-9]{10}$/.test(hash) ? hash : "";
-const saved = store.get("host");
-let isHost = !code, resuming = !!(code && saved && saved.code === code);
+// Room milik perangkat ini juga disimpan di localStorage, jadi bisa dibuka lagi lain hari. Simpanan per tab dipakai saat halaman dimuat ulang.
+const ROOMS = 5, roomKey = c => "room:" + c;
+const readRoom = k => { try { const r = JSON.parse(localStorage.getItem(k)); return r && r.S && Array.isArray(r.S.items) && "room:" + r.code === k ? r : null; } catch { return null; } };
+function savedRooms(){
+  try { return Object.keys(localStorage).filter(k => k.startsWith("room:")).map(readRoom).filter(Boolean).sort((a, b) => b.at - a.at); } catch { return []; }
+}
+const dropRoom = c => { try { localStorage.removeItem(roomKey(c)); } catch {} };
+// keeper: perangkat ini pernah jadi host room ini. guestHere: di tab ini, terakhir kali ia masuk sebagai tamu.
+let saved = null, keeper = false, guestHere = false, savedAt = 0;
+function openSaved(){
+  const tab = store.get("host"), here = tab && tab.code === code ? tab : null, kept = readRoom(roomKey(code));
+  keeper = !!kept; guestHere = !!(here && here.guest);
+  saved = here && here.S && !(kept && kept.at > (here.at || 0)) ? here : kept;
+  return !!saved;
+}
+let isHost = !code, resuming = !!code && openSaved();
 if (!code) code = rid(10);
 
 let S = { items: [], cur: null, playing: false, done: false, open: true, people: [], pos: 0, at: 0, running: false, term: 0, host: "", hostName: "", roster: [], log: [], vote: true, votes: [], repeat: "off", fair: false, theme: "oranye", weather: "cerah", bin: [], rank: true };
-function restore(){ S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "" }; }
+// Nomor giliran lama disimpan terpisah, supaya room yang masih berjalan selalu menang atas simpanan.
+let oldTerm = 0;
+function restore(){ oldTerm = saved.S.term || 0; S = { ...S, ...saved.S, playing: false, running: false, people: [], roster: [], host: "", term: 0 }; }
 if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
 const HOST_GONE = 15000, outbox = new Map(), shown = new Set();
@@ -1227,7 +1255,7 @@ function fetchTitle(item){
 function send(m){ transmit(m); }
 // Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
 function record(who, text, re, id){
-  S.log = [...S.log, { k: rid(8), who, text, re, id }].slice(-LOG);
+  S.log = [...S.log, { k: rid(8), who, text, re, id, at: Date.now() }].slice(-LOG);
   showLog(); publish();
 }
 function note(text){ if (isHost) record("", text); }
@@ -1269,11 +1297,22 @@ function publish(measure = true){
   S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g), pet: g.pet, wear: g.wear })); S.hostName = me; S.hostPet = pet; S.hostWear = wear; S.hostSt = myStatus();
   const list = JSON.stringify(S.items);
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
-  store.set("host", { code, S, past });
+  store.set("host", { code, S, past, at: Date.now() }); keepRoom();
   if (Date.now() - lastFull > 10000) { lastFull = Date.now(); send({ t: "state", S }); }
   else send({ t: "state", S: { ...S, items: undefined, recap: undefined, wiped: undefined } });
   render(); follow();
 }
+// Room yang masih kosong tidak disimpan. Yang disimpan hanya beberapa room terakhir.
+function keepRoom(now = false){
+  if (!(isHost || (keeper && S.host)) || !S.term || (!now && Date.now() - savedAt < 4000)) return;
+  if (!keeper && !S.items.length && !past.some(m => m.who)) return;
+  savedAt = Date.now();
+  try {
+    localStorage.setItem(roomKey(code), JSON.stringify({ code, S, past, me, at: savedAt }));
+    if (!keeper) { keeper = true; for (const x of savedRooms().slice(ROOMS)) dropRoom(x.code); }
+  } catch {}
+}
+addEventListener("pagehide", () => keepRoom(true));
 function act(c){
   if (isHost) command(c, me, true);
   else if (!online() || !hostAlive()) toast("Belum tersambung ke host.");
@@ -1399,11 +1438,12 @@ function fromHost(from, m){
 function accept(from, next){
   const moved = from !== S.host;
   if (isHost) {
-    isHost = false; guests.clear(); store.set("host", null); showRole();
+    isHost = false; guests.clear(); showRole();
     for (const c of net) if (c.connected) c.unsubscribe(topic + "/h");
     toast(String(next.hostName) + " sekarang jadi host.");
   }
   const first = !S.host;
+  if (moved) store.set("host", { code, guest: true });
   resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], votes: Array.isArray(next.votes) ? next.votes : [], host: from };
   // Yang baru masuk atau masuk lagi langsung melihat chat sebelumnya.
   showLog(first);
@@ -1453,7 +1493,7 @@ function promote(handed = false){
   const resumed = resuming, old = S.hostName, oldId = S.host, now = Date.now();
   S.pos = target(); offset = 0; resuming = false; isHost = true;
   localPaused = false; $("rejoin").hidden = true;
-  S.term++; S.host = sid; guests.clear(); lastFull = 0;
+  S.term = Math.max(S.term, oldTerm) + 1; S.host = sid; guests.clear(); lastFull = 0;
   if (!resumed) for (const r of S.roster) if (r.id !== sid) guests.set(r.id, { name: r.name, last: now, st: toStatus(r.st), pet: toPet(r.pet), wear: toWear(r.wear) });
   if (handed) guests.set(oldId, { name: old, last: now, pet: toPet(S.hostPet), wear: toWear(S.hostWear) });
   for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
@@ -1472,7 +1512,8 @@ function elect(){
   // Setelah offline atau tab dibekukan, dengarkan dulu sebelum menyimpulkan host hilang.
   if (!online() || now - lastBeat > 6000) graceFrom = now;
   lastBeat = now;
-  if (resuming) { if (now - graceFrom > 4000) promote(); return; }
+  // Yang terakhir di sini sebagai tamu menunggu lebih lama, karena host-nya mungkin hanya terputus sebentar.
+  if (resuming) { if (now - graceFrom > (guestHere ? HOST_GONE : 4000)) promote(); return; }
   if (!S.term) return;
   const i = S.roster.findIndex(r => r.id === sid), rank = (i < 0 ? S.roster.length : i) + (hiddenPhone() ? S.roster.length : 0);
   if (now - Math.max(lastHost, graceFrom) > HOST_GONE + rank * 6000) promote();
@@ -1505,7 +1546,7 @@ function beat(){
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish(); tally(); passOn();
-  } else { ping(); askPast(); follow(); elect(); renderPeople(); }
+  } else { ping(); askPast(); follow(); elect(); renderPeople(); keepRoom(); }
   showStatus();
 }
 /* ---------- Pemutar ---------- */
@@ -2504,6 +2545,8 @@ function showChat(m, old = false){
   li.append(avatar(who), say, back); li.dataset.k = m.k;
   const named = bits.some(b => b.name && b.name.toLowerCase() === me.toLowerCase()), replied = !!re && re.who === me;
   if (who !== me && (named || replied)) li.classList.add("forme");
+  if (Number.isFinite(m.at)) { const t = el("time", "", clock(m.at)); t.dateTime = new Date(m.at).toISOString(); say.append(t); }
+  splitDay(m);
   // Pesan beruntun dari orang yang sama digabung, dan pesan sendiri tampil di kanan.
   const last = $("chat").lastElementChild; li.dataset.who = who;
   li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me);
@@ -2514,7 +2557,22 @@ function showChat(m, old = false){
   talk(m);
   if (li.classList.contains("forme")) call(m, replied ? " membalas kamu" : " menyebut kamu");
 }
-function showNote(m, old){ addChat(el("li", "note", String(m.text)), old); }
+const clock = t => new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+function dayName(t){
+  const d = new Date(t), now = new Date(), ago = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  return ago === 0 ? "Hari ini" : ago === 1 ? "Kemarin" : d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+function nameDays(){ for (const e of $("chat").querySelectorAll(".day")) setText(e, dayName(+e.dataset.at)); }
+// Pemisah hari. Kalau semua chat dari hari ini, pemisahnya tidak perlu.
+let lastDay = "";
+function splitDay(m){
+  if (!Number.isFinite(m.at)) return;
+  const day = new Date(m.at).toDateString();
+  if (!$("chat").children.length) lastDay = new Date().toDateString();
+  if (day === lastDay) return;
+  const li = el("li", "note day"); li.dataset.at = m.at; lastDay = day; $("chat").append(li); nameDays();
+}
+function showNote(m, old){ splitDay(m); addChat(el("li", "note", String(m.text)), old); }
 function showReact(m){
   if ($("float").children.length >= 30) return;
   const r = MOVES[m.e] && reactor(m), d = el("div", "", String(m.e));
@@ -2536,7 +2594,9 @@ function showReact(m){
   $("float").append(d);
 }
 function addChat(li, old){
-  $("chat").append(li); while ($("chat").children.length > 200) $("chat").firstChild.remove();
+  $("chat").append(li);
+  // Pemisah hari paling atas dipertahankan selama masih ada pesan dari hari itu.
+  for (const c = $("chat"); c.children.length > PAST;) { const [a, b] = c.children; (a.matches(".day") && !b.matches(".day") ? b : a).remove(); }
   // Yang sedang membaca pesan lama tidak ditarik ke bawah.
   if (stick) $("chat").scrollTop = 1e9;
   // Hanya pesan yang baru datang. Riwayat saat masuk room langsung tampil.
@@ -2554,7 +2614,7 @@ function tick(){
 
 /* ---------- Interaksi ---------- */
 rise(document.querySelector("#lobby h1"), 0, true);
-if (resuming) { $("go").textContent = "Masuk lagi"; $("intro").textContent = "Kamu tadi ada di room ini."; }
+if (resuming) { $("go").textContent = "Masuk lagi"; $("intro").textContent = "Room ini tersimpan di perangkatmu, lengkap dengan antrean dan chat-nya."; }
 else if (!isHost) { $("go").textContent = "Gabung room"; $("intro").textContent = "Kamu diundang untuk mendengarkan bareng."; }
 try { $("name").value = localStorage.getItem("name") || ""; } catch {}
 // Pratinjau chat dan file lokal tidak punya alamat web: link undangan dan YouTube tidak akan jalan.
@@ -2575,9 +2635,25 @@ $("join").onsubmit = e => {
   if (!c) { toast("Link atau kode room tidak dikenali. Kodenya 10 huruf dan angka."); $("invite").focus(); return; }
   if (!$("name").value.trim()) { toast("Isi nama kamu dulu."); $("name").focus(); return; }
   code = c; isHost = false; S.term = 0; S.host = "";
-  if (saved && saved.code === code) { resuming = true; restore(); }
+  if (openSaved()) { resuming = true; restore(); }
   $("enter").requestSubmit();
 };
+// Room yang tersimpan di perangkat ini.
+function showRooms(){
+  const list = isHost && hosted ? savedRooms() : [];
+  $("rooms").hidden = !list.length;
+  $("roomList").replaceChildren(...list.map(x => {
+    const li = el("li"), open = el("button", "open"), del = el("button", "ic del", "Hapus"), names = (x.S.recap && Array.isArray(x.S.recap.people) ? x.S.recap.people : []).filter(n => n !== x.me);
+    const title = names.length ? "Bareng " + names.slice(0, 3).join(", ") + (names.length > 3 ? " +" + (names.length - 3) : "") : "Room " + x.code.slice(0, 5) + "-" + x.code.slice(5);
+    open.type = del.type = "button";
+    open.append(el("b", "", title), el("span", "dim", dayName(x.at) + " " + clock(x.at) + " · " + x.S.items.length + " lagu"));
+    open.onclick = () => { $("invite").value = x.code; $("join").requestSubmit(); };
+    del.title = "Hapus"; del.setAttribute("aria-label", "Hapus " + title);
+    del.onclick = () => { if (confirm("Hapus room ini dari perangkatmu? Antrean dan chat yang tersimpan ikut hilang.")) { dropRoom(x.code); showRooms(); } };
+    li.append(open, del); return li;
+  }));
+}
+showRooms();
 let installer = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; $("install").hidden = false; });
 addEventListener("appinstalled", () => { installer = null; $("install").hidden = true; });
@@ -2600,7 +2676,7 @@ $("enter").onsubmit = e => {
   setInterval(tick, 500);
   setInterval(beat, 2000); turnDance(); danceClock = setInterval(turnDance, 1000);
   setInterval(keepAwake, 1000);
-  setInterval(() => bestRtt = Infinity, 60000);
+  setInterval(() => { bestRtt = Infinity; nameDays(); }, 60000);
 };
 $("startShare").onclick = () => $("share").click();
 $("startFind").onclick = () => { if (small.matches) document.querySelector("#bar [data-go=queue]").click(); $("link").focus(); };
