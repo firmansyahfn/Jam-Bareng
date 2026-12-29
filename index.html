@@ -543,7 +543,9 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 /* Obrolan suara */
 #voice{margin:4px 0 16px}
 #voice .row>button{flex:1}
-#voiceInfo{margin:8px 0 0}
+#voiceInfo,#voiceWhy{margin:8px 0 0}
+#voiceWhy{overflow-wrap:anywhere}
+#loudWay{margin-top:10px;width:100%;font-size:.9rem}
 #micTop{padding:0;width:46px;flex:none;font-size:0;gap:0}
 :is(#mic,#micTop)[aria-pressed=true]{background:var(--alt);color:var(--onalt);border-color:transparent}
 .vc{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dim)}
@@ -923,6 +925,8 @@ details[open]>summary{margin-bottom:8px}
           <button id="joinVoice" class="ic" type="button">Gabung suara</button>
           <div class="row" id="inVoice" hidden><button id="mic" class="ic" type="button" aria-pressed="false">Mic mati</button><button id="leaveVoice" type="button">Keluar suara</button></div>
           <p class="dim" id="voiceInfo" role="status"></p>
+          <p class="dim" id="voiceWhy" hidden></p>
+          <button id="loudWay" type="button" aria-pressed="false" hidden></button>
         </div>
         <div class="row tabs meta"><span class="dim grow"><span id="codeLine">Kode room: <b class="code"></b></span></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
         <details id="settings" hidden>
@@ -1733,66 +1737,92 @@ async function sayVoice(m, to){
 const sayHere = () => sayVoice({ a: "here", mic: !!voice.track });
 function closeMate(g){
   if (g.pc) { g.pc.onconnectionstatechange = g.pc.ontrack = null; g.pc.close(); }
-  if (g.audio) g.audio.srcObject = null;
-  g.pc = g.tx = g.audio = g.sdp = null; g.talk = 0;
+  if (g.audio) { g.audio.srcObject = null; g.audio.remove(); }
+  if (g.wire) g.wire.forEach(n => n.disconnect());
+  g.pc = g.tx = g.audio = g.wire = g.sdp = null; g.talk = 0;
 }
+// Dua jalur suara: elemen audio biasa, atau Web Audio yang lebih keras untuk HP yang tidak membunyikan jalur pertama.
+let loudWay = (() => { try { return localStorage.getItem("loudVoice") === "1"; } catch { return false; } })(), heldTold = false;
+function sound(g){
+  const a = g.audio, c = voice && voice.ctx;
+  if (!a) return;
+  if (c && c.state !== "running" && c.state !== "closed") c.resume().catch(() => {});
+  if (loudWay && c && !g.wire) {
+    try { const src = c.createMediaStreamSource(a.srcObject), gain = c.createGain(), cap = c.createDynamicsCompressor(); gain.gain.value = 2.5; src.connect(gain).connect(cap).connect(c.destination); g.wire = [src, gain, cap]; } catch { g.wire = null; }
+  } else if (!loudWay && g.wire) { g.wire.forEach(n => n.disconnect()); g.wire = null; }
+  // Elemennya tetap berjalan tanpa suara, karena Chrome butuh itu supaya jalur kedua mendapat suara.
+  a.muted = !!g.wire;
+  if (a.paused) a.play().catch(() => { if (g.audio === a && !heldTold) { heldTold = true; toast("Sentuh layar untuk mendengar " + g.name + "."); } });
+}
+// HP bisa menghentikan suara teman saat video mulai, mic berubah, atau aplikasi ditutup sebentar. Setiap sentuhan dan tiap 2 detik dicoba lagi.
+const soundAll = () => { if (voice) for (const g of mates.values()) sound(g); };
+addEventListener("click", soundAll);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) soundAll(); });
+// iPhone memilih jalur suara dari jenis sesi ini.
+function audioMode(){ try { if (navigator.audioSession) navigator.audioSession.type = voice && voice.track ? "play-and-record" : "auto"; } catch {} }
 function hear(id, name, m){
   let g = mates.get(id);
   if (m.a === "bye") { if (g) { closeMate(g); mates.delete(id); drawVoice(); } return; }
   if (!g) { if (mates.size >= 20) return; mates.set(id, g = { name, tries: 0, talk: 0 }); }
   g.last = Date.now(); g.name = name;
   if (m.a === "here") {
-    const fresh = !g.here; g.here = true; g.mic = !!m.mic;
+    const fresh = !g.here; g.here = true; if (fresh) g.asked = Date.now(); g.mic = !!m.mic;
     if (fresh && voice) sayHere();
     else if (fresh && Date.now() - entered > 6000) toast(name + " ada di obrolan suara.", "Gabung", joinVoice);
     callMate(id, g); drawVoice();
   } else if (voice && !voiceBusy && typeof m.sdp === "string" && typeof m.s === "string") {
-    if (m.a === "offer" && id < sid) pickUp(id, g, m).catch(() => closeMate(g));
-    else if (m.a === "answer" && g.s === m.s && g.pc && g.pc.signalingState === "have-local-offer") g.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }).catch(() => {});
+    if (m.a === "offer" && id < sid) { const s = m.s; pickUp(id, g, m).catch(e => { if (g.s === s) { g.err = brief(String(e && (e.message || e.name)), 90); g.s = null; retry(g); } }); }
+    else if (m.a === "answer" && g.s === m.s && g.pc && g.pc.signalingState === "have-local-offer") { g.step = 2; g.theirs = routes(m.sdp); g.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }).catch(e => { g.err = brief(String(e && (e.message || e.name)), 90); }); }
   }
 }
 function newCall(g, s){
   closeMate(g);
   const pc = g.pc = new RTCPeerConnection({ iceServers: ICE }); g.s = s; g.since = Date.now();
   pc.ontrack = e => {
-    const a = g.audio = new Audio(); a.autoplay = true; a.srcObject = new MediaStream([e.track]); g.rx = e.receiver;
-    // Sebagian browser baru mau memutar suara setelah layar disentuh.
-    a.play().catch(() => { if (g.audio === a) { toast("Sentuh layar untuk mendengar " + g.name + "."); addEventListener("click", () => a.play().catch(() => {}), { once: true }); } });
+    const a = g.audio = el("audio"); a.autoplay = true; a.setAttribute("playsinline", ""); a.srcObject = new MediaStream([e.track]); g.rx = e.receiver;
+    document.body.append(a); sound(g);
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "connected") { g.tries = 0; g.fail = false; } else g.since = Date.now();
+    if (pc.connectionState === "connected") { g.tries = 0; g.fail = false; sound(g); } else g.since = Date.now();
     if (pc.connectionState === "failed") retry(g);
     drawVoice();
   };
   return pc;
 }
-function retry(g){ closeMate(g); if (++g.tries >= 3) g.fail = true; }
+// Setelah tiga kali gagal tetap dicoba lagi tiap 15 detik, karena HP satunya bisa saja baru aktif kembali.
+function retry(g){ closeMate(g); if (++g.tries >= 3) { g.fail = true; g.failAt = Date.now(); } }
+// Tahap terakhir yang tercapai, supaya penyebab macetnya bisa dibaca di layar.
+const routes = sdp => [...new Set([...sdp.matchAll(/^a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\w+)/gm)].map(m => m[1].endsWith(".local") ? "mdns" : (m[1].includes(":") ? "6" : "4") + m[2]))].join(",") || "kosong";
+function whyNot(g){
+  const step = g.err ? "Gagal menyiapkan suara (" + g.err + ")" : g.step === 2 ? "Panggilan sampai, tapi sambungan langsung belum terbentuk" : g.step === 1 ? "Panggilan terkirim, jawabannya belum sampai" : "Menunggu panggilan";
+  return g.name + ": " + step + ". Kode " + [g.step || 0, g.tries, g.mine || "-", g.theirs || "-"].join(" / ");
+}
 // Alamat jaringan dikumpulkan dulu, supaya cukup satu pesan yang harus sampai.
 const gather = pc => new Promise(ok => {
   if (pc.iceGatheringState === "complete") return ok();
-  setTimeout(ok, 2500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") ok(); });
+  setTimeout(ok, 3000); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") ok(); });
 });
 async function callMate(id, g){
-  if (!voice || voiceBusy || !g.here || g.pc || g.fail || sid > id) return;
+  if (!voice || voiceBusy || !g.here || g.pc || (g.fail && Date.now() - g.failAt < 15000) || sid > id) return;
   const pc = newCall(g, rid(8));
   try {
     g.tx = pc.addTransceiver("audio", { direction: "sendrecv" }).sender; await g.tx.replaceTrack(voice.track);
     await pc.setLocalDescription(await pc.createOffer()); await gather(pc);
     if (g.pc !== pc) return;
-    g.sdp = pc.localDescription.sdp; g.sent = Date.now(); sayVoice({ a: "offer", s: g.s, sdp: g.sdp }, id);
-  } catch { if (g.pc === pc) retry(g); }
+    g.sdp = pc.localDescription.sdp; g.mine = routes(g.sdp); g.step = 1; g.sent = Date.now(); sayVoice({ a: "offer", s: g.s, sdp: g.sdp }, id);
+  } catch (e) { if (g.pc === pc) { g.err = brief(String(e && (e.message || e.name)), 90); retry(g); } }
 }
 async function pickUp(id, g, m){
   // Panggilan yang sama dikirim ulang, berarti jawabannya belum sampai.
   if (g.s === m.s) { if (g.sdp) sayVoice({ a: "answer", s: g.s, sdp: g.sdp }, id); return; }
-  g.here = true; g.fail = false;
+  g.here = true; g.step = 2; g.theirs = routes(m.sdp); g.err = "";
   const pc = newCall(g, m.s);
   await pc.setRemoteDescription({ type: "offer", sdp: m.sdp });
   const t = pc.getTransceivers()[0]; if (!t || g.pc !== pc) return;
   t.direction = "sendrecv"; g.tx = t.sender; await g.tx.replaceTrack(voice ? voice.track : null);
   await pc.setLocalDescription(await pc.createAnswer()); await gather(pc);
   if (g.pc !== pc) return;
-  g.sdp = pc.localDescription.sdp; sayVoice({ a: "answer", s: g.s, sdp: g.sdp }, id);
+  g.sdp = pc.localDescription.sdp; g.mine = routes(g.sdp); sayVoice({ a: "answer", s: g.s, sdp: g.sdp }, id);
 }
 // Dipanggil tiap 2 detik.
 function voiceBeat(){
@@ -1807,7 +1837,7 @@ function voiceBeat(){
     callMate(id, g);
   }
   if (voice && !voiceBusy) sayHere();
-  drawVoice();
+  soundAll(); drawVoice();
 }
 // Saat dimatikan, mic benar-benar dilepas, jadi HP kembali ke kualitas suara biasa.
 async function setMic(on){
@@ -1818,21 +1848,22 @@ async function setMic(on){
     micAt = Date.now();
     if (voice !== v) { stream.getTracks().forEach(t => t.stop()); return; }
     v.track = stream.getAudioTracks()[0]; v.track.onended = () => { if (voice === v) setMic(false); };
-    try { v.ctx = v.ctx || new AudioContext(); v.ctx.resume(); v.ear = v.ctx.createAnalyser(); v.src = v.ctx.createMediaStreamSource(stream); v.src.connect(v.ear); } catch { v.ear = null; }
+    try { v.ear = v.ctx.createAnalyser(); v.src = v.ctx.createMediaStreamSource(stream); v.src.connect(v.ear); } catch { v.ear = null; }
   } else if (!on && v.track) { v.track.onended = null; v.track.stop(); v.track = null; if (v.src) v.src.disconnect(); v.src = v.ear = null; }
   for (const g of mates.values()) if (g.tx) g.tx.replaceTrack(v.track).catch(() => {});
   if (!voiceBusy) sayHere();
-  drawVoice(); setTimeout(follow, 800);
+  audioMode(); soundAll(); drawVoice(); setTimeout(follow, 800);
 }
 async function joinVoice(){
   if (voice) return;
   if (inVoice().length >= VOICE_MAX - 1) { toast("Obrolan suara sudah penuh, paling banyak " + VOICE_MAX + " orang."); return; }
-  const v = voice = { track: null, talk: 0 }; voiceBusy = true; drawVoice();
+  const v = voice = { track: null, talk: 0 }; voiceBusy = true; heldTold = false; drawVoice();
+  try { v.ctx = new AudioContext(); v.ctx.resume().catch(() => {}); } catch {}
   try { await setMic(true); } catch (e) { toast(e.name === "NotAllowedError" ? "Mic belum diizinkan. Kamu tetap bisa mendengarkan." : "Mic tidak bisa dipakai. Kamu tetap bisa mendengarkan."); }
   voiceBusy = false;
   if (voice !== v) return;
   v.clock = setInterval(listen, 200); sayHere();
-  for (const [id, g] of mates) { g.tries = 0; g.fail = false; g.s = null; callMate(id, g); }
+  for (const [id, g] of mates) { g.tries = g.step = 0; g.fail = false; g.s = null; g.err = ""; g.asked = Date.now(); callMate(id, g); }
   drawVoice();
 }
 function leaveVoice(){
@@ -1841,7 +1872,7 @@ function leaveVoice(){
   if (v.track) { v.track.onended = null; v.track.stop(); }
   if (v.ctx) v.ctx.close();
   for (const g of mates.values()) closeMate(g);
-  sayVoice({ a: "bye" }); duck = 1; applyVol(); drawVoice(); setTimeout(follow, 800);
+  sayVoice({ a: "bye" }); audioMode(); duck = 1; applyVol(); drawVoice(); setTimeout(follow, 800);
 }
 async function flipMic(){
   if (!voice || voiceBusy) return;
@@ -1863,11 +1894,14 @@ function listen(){
 function applyVol(){ if (ready) player.setVolume(Math.round(+$("vol").value * duck)); }
 function drawVoice(){
   const now = Date.now(), here = inVoice(), names = here.map(g => g.name), on = !!voice && !!voice.track;
+  const stuck = here.filter(g => voice && !voiceBusy && !linked(g) && now - g.asked > 12000);
+  $("voiceWhy").hidden = !stuck.length; setText($("voiceWhy"), stuck.map(whyNot).join(" "));
+  $("loudWay").hidden = !here.some(g => voice && linked(g)); $("loudWay").setAttribute("aria-pressed", loudWay); setText($("loudWay"), loudWay ? "Pakai jalur suara biasa" : "Teman tidak terdengar? Ganti jalur suara");
   $("joinVoice").hidden = !!voice; $("inVoice").hidden = $("micTop").hidden = !voice; $("room").classList.toggle("voicing", !!voice);
   for (const b of [$("mic"), $("micTop")]) { b.setAttribute("aria-pressed", on); b.title = on ? "Matikan mic" : "Nyalakan mic"; }
   setText($("mic"), on ? "Mic nyala" : "Mic mati");
   const lost = here.filter(g => voice && g.fail).map(g => g.name);
-  setText($("voiceInfo"), voiceBusy && voice && !voice.track ? "Menyiapkan mic…" : lost.length ? "Suara dengan " + lost.join(", ") + " tidak bisa tersambung. Coba pindah ke Wi-Fi atau jaringan lain, lalu gabung lagi."
+  setText($("voiceInfo"), voiceBusy && voice && !voice.track ? "Menyiapkan mic…" : lost.length ? "Suara dengan " + lost.join(", ") + " belum bisa tersambung. Masih dicoba lagi…"
     : voice ? (names.length ? "Mengobrol dengan " + names.join(", ") + ". Pakai earphone supaya lagu tidak masuk ke mic." : "Belum ada orang lain di obrolan suara.")
     : names.length ? names.join(", ") + " sedang di obrolan suara." : "Ngobrol langsung sambil dengar lagu. Suara tidak direkam.");
   const list = $("people").children, all = [{ id: isHost ? sid : S.host }, ...S.roster];
@@ -1879,6 +1913,10 @@ function drawVoice(){
     const t = bad ? "Suara tidak tersambung" : wait ? "Menyambungkan suara" : mic ? "Mic nyala" : "Mic mati"; if (e.title !== t) { e.title = t; e.setAttribute("aria-label", t); e.setAttribute("role", "img"); }
   }
 }
+$("loudWay").onclick = () => {
+  loudWay = !loudWay; try { localStorage.setItem("loudVoice", loudWay ? "1" : "0"); } catch {}
+  soundAll(); drawVoice(); toast(loudWay ? "Jalur suara diganti dan dikeraskan. Coba minta temanmu bicara." : "Kembali ke jalur suara biasa.");
+};
 $("joinVoice").onclick = joinVoice; $("leaveVoice").onclick = leaveVoice; $("mic").onclick = $("micTop").onclick = flipMic;
 if (!window.RTCPeerConnection || !navigator.mediaDevices) $("voice").hidden = true;
 addEventListener("pagehide", () => { if (voice) sayVoice({ a: "bye" }); });
