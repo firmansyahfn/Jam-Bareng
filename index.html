@@ -546,7 +546,8 @@ button[aria-pressed=true]{color:var(--tint);border-color:var(--hot)}
 #voiceInfo,#voiceWhy{margin:8px 0 0}
 #voiceWhy{overflow-wrap:anywhere}
 #voiceTest{margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-line}
-#loudWay,#tryVoice{margin-top:10px;width:100%;font-size:.9rem}
+#voiceHelp{margin-top:12px}
+#voiceHelp button{margin-top:10px;width:100%;font-size:.9rem}
 #micTop{padding:0;width:46px;flex:none;font-size:0;gap:0}
 :is(#mic,#micTop)[aria-pressed=true]{background:var(--alt);color:var(--onalt);border-color:transparent}
 .vc{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dim)}
@@ -927,9 +928,13 @@ details[open]>summary{margin-bottom:8px}
           <div class="row" id="inVoice" hidden><button id="mic" class="ic" type="button" aria-pressed="false">Mic mati</button><button id="leaveVoice" type="button">Keluar suara</button></div>
           <p class="dim" id="voiceInfo" role="status"></p>
           <p class="dim" id="voiceWhy" hidden></p>
-          <button id="tryVoice" type="button" hidden>Cek suara</button>
+          <details id="voiceHelp" hidden>
+          <summary>Suara bermasalah?</summary>
+          <button id="rawMic" type="button"></button>
+          <button id="tryVoice" type="button">Cek suara</button>
           <p class="dim" id="voiceTest" role="status" hidden></p>
-          <button id="loudWay" type="button" aria-pressed="false" hidden></button>
+          <button id="loudWay" type="button" aria-pressed="false"></button>
+          </details>
         </div>
         <div class="row tabs meta"><span class="dim grow"><span id="codeLine">Kode room: <b class="code"></b></span></span><button id="showRecap" class="ic" type="button">Lihat rekap sesi</button></div>
         <details id="settings" hidden>
@@ -1859,12 +1864,21 @@ function voiceBeat(){
   if (voice && !voiceBusy) sayHere();
   soundAll(); drawVoice();
 }
+// Peredam gema membuat sebagian HP masuk mode telepon, lalu suara teman mengecil atau hilang selama mic menyala.
+let rawMic = (() => { try { return localStorage.getItem("rawMic") === "1"; } catch { return false; } })();
+async function flipRaw(){
+  if (!voice || voiceBusy) return;
+  rawMic = !rawMic; try { localStorage.setItem("rawMic", rawMic ? "1" : "0"); } catch {}
+  // Mic dibuka ulang, karena setelan ini hanya berlaku saat mic mulai dipakai.
+  if (voice.track) { voiceBusy = true; try { await setMic(false); await setMic(true); } catch { toast("Mic tidak bisa dibuka lagi. Tekan tombol mic untuk mencoba lagi."); } voiceBusy = false; if (voice) sayHere(); }
+  drawVoice(); toast(rawMic ? "Peredam gema dimatikan. Pakai earphone supaya temanmu tidak mendengar gema." : "Peredam gema dinyalakan lagi.");
+}
 // Saat dimatikan, mic benar-benar dilepas, jadi HP kembali ke kualitas suara biasa.
 async function setMic(on){
   if (!voice) return;
   const v = voice; micAt = Date.now();
   if (on && !v.track) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !rawMic, noiseSuppression: !rawMic, autoGainControl: !rawMic } });
     micAt = Date.now();
     if (voice !== v) { stream.getTracks().forEach(t => t.stop()); return; }
     v.track = stream.getAudioTracks()[0]; v.track.onended = () => { if (voice === v) setMic(false); };
@@ -1903,11 +1917,25 @@ async function flipMic(){
 }
 // Siapa yang sedang bicara. Lagu dikecilkan selama orang lain bicara.
 const LOUD = .02;
+// Dihitung dari energi suara sejak pengukuran sebelumnya, supaya ucapan pendek tidak terlewat.
+async function heed(g){
+  const rx = g.rx;
+  if (rx.getSynchronizationSources) { const r = rx.getSynchronizationSources()[0]; if (r && r.audioLevel > LOUD) g.talk = Date.now(); }
+  if (g.heeding) return;
+  g.heeding = true;
+  try {
+    for (const x of (await rx.getStats()).values()) if (x.type === "inbound-rtp" && g.rx === rx) {
+      const p = g.sum && g.sum.rx === rx ? g.sum : null, n = g.sum = { rx, e: x.totalAudioEnergy || 0, d: x.totalSamplesDuration || 0 };
+      if (p && n.d > p.d && Math.sqrt(Math.max(0, n.e - p.e) / (n.d - p.d)) > LOUD) g.talk = Date.now();
+    }
+  } catch {}
+  g.heeding = false;
+}
 function listen(){
   const now = Date.now(), v = voice;
   if (!v) return;
   if (v.ear) { const d = new Float32Array(v.ear.fftSize); v.ear.getFloatTimeDomainData(d); if (Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length) > LOUD) v.talk = now; }
-  for (const g of mates.values()) if (linked(g) && g.mic && g.rx && g.rx.getSynchronizationSources) { const r = g.rx.getSynchronizationSources()[0]; if (r && r.audioLevel > LOUD) g.talk = now; }
+  for (const g of mates.values()) if (linked(g) && g.mic && g.rx) heed(g);
   const to = [...mates.values()].some(g => now - g.talk < 1200) ? .35 : 1;
   if (duck !== to) { duck = to < duck ? Math.max(to, duck - .25) : Math.min(to, duck + .15); applyVol(); }
   drawVoice();
@@ -1935,17 +1963,17 @@ async function tryVoice(){
       const go = !voice || !voice.track ? "mic-mu mati" : d.sent < 10 ? "suaramu tidak terkirim" : d.mic < .0005 && n.mic > 0 ? "mic-mu terkirim, tapi sunyi" : "suaramu terkirim";
       return g.name + ": " + come + "; " + go + ".\nKode " + [d.got, d.heard, d.power.toFixed(4), g.audio ? (g.audio.paused ? "henti" : "putar") + (g.audio.muted ? "-bisu" : "") : "kosong", d.time.toFixed(1), voice && voice.ctx ? voice.ctx.state : "-", g.wire ? "B" : "A", d.sent, d.mic.toFixed(4)].join(" / ");
     }));
-    out.textContent = lines.join("\n") + (voice && voice.track ? "\nMic: " + (voice.track.label || "tanpa nama") : "");
+    out.textContent = lines.join("\n") + (voice && voice.track ? "\nMic: " + (voice.track.label || "tanpa nama") + ", peredam gema " + (rawMic ? "mati" : "nyala") : "");
   } catch (e) { out.textContent = "Pengukuran gagal: " + brief(String(e && e.message)); }
   b.disabled = false;
 }
-$("tryVoice").onclick = tryVoice;
+$("tryVoice").onclick = tryVoice; $("rawMic").onclick = flipRaw;
 function applyVol(){ if (ready) player.setVolume(Math.round(+$("vol").value * duck)); }
 function drawVoice(){
   const now = Date.now(), here = inVoice(), names = here.map(g => g.name), on = !!voice && !!voice.track;
   const stuck = here.filter(g => voice && !voiceBusy && !linked(g) && now - g.asked > 12000);
   $("voiceWhy").hidden = !stuck.length; setText($("voiceWhy"), stuck.map(whyNot).join(" "));
-  $("loudWay").hidden = $("tryVoice").hidden = !here.some(g => voice && linked(g)); if (!voice) $("voiceTest").hidden = true; $("loudWay").setAttribute("aria-pressed", loudWay); setText($("loudWay"), loudWay ? "Pakai jalur suara biasa" : "Teman tidak terdengar? Ganti jalur suara");
+  $("voiceHelp").hidden = !here.some(g => voice && linked(g)); setText($("rawMic"), rawMic ? "Nyalakan lagi peredam gema" : "Teman hilang saat mic-ku nyala? Matikan peredam gema"); if (!voice) $("voiceTest").hidden = true; $("loudWay").setAttribute("aria-pressed", loudWay); setText($("loudWay"), loudWay ? "Pakai jalur suara biasa" : "Teman tidak terdengar sama sekali? Ganti jalur suara");
   $("joinVoice").hidden = !!voice; $("inVoice").hidden = $("micTop").hidden = !voice; $("room").classList.toggle("voicing", !!voice);
   for (const b of [$("mic"), $("micTop")]) { b.setAttribute("aria-pressed", on); b.title = on ? "Matikan mic" : "Nyalakan mic"; }
   setText($("mic"), on ? "Mic nyala" : "Mic mati");
