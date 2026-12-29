@@ -974,6 +974,10 @@ function restore(){ S = { ...S, ...saved.S, playing: false, running: false, peop
 if (resuming) restore();
 const sid = rid(16), seen = new Set(), guests = new Map();
 const HOST_GONE = 15000, outbox = new Map(), shown = new Set();
+// Riwayat chat di perangkat ini. Semua orang menyimpannya, jadi tetap ada saat host berganti.
+const PAST = 200, LOG = 24;
+let past = [], pastLeft = 0;
+const cleanPast = l => (Array.isArray(l) ? l : []).filter(m => m && typeof m === "object" && typeof m.k === "string").slice(-PAST);
 if (isHost) { S.term = 1; S.host = sid; }
 let me = "", net = [], key, topic, lastHost = 0, graceFrom = 0, lastBeat = 0, lastAssert = 0, player, ready = false, loaded = null;
 let offset = 0, bestRtt = Infinity, localPaused = false, dragging = false, pausing = false, lastSeek = 0;
@@ -1220,12 +1224,32 @@ function fetchTitle(item){
 function send(m){ transmit(m); }
 // Server publik kadang menjatuhkan pesan. Chat terakhir ikut di setiap siaran state, jadi yang terlewat tetap sampai.
 function record(who, text, re, id){
-  S.log = [...S.log, { k: rid(8), who, text, re, id }].slice(-24);
+  S.log = [...S.log, { k: rid(8), who, text, re, id }].slice(-LOG);
   showLog(); publish();
 }
 function note(text){ if (isHost) record("", text); }
-function showLog(){
-  for (const m of S.log) if (!shown.has(m.k)) { shown.add(m.k); if (m.who) showChat(m); else showNote(m); }
+// old: riwayat, jadi tampil tanpa pemberitahuan, hitungan belum dibaca, atau balon pet.
+function showLog(old = false){
+  // Siaran hanya membawa beberapa pesan terakhir. Kalau yang tertua pun belum dikenal, ada yang terlewat, jadi riwayatnya diminta ke host.
+  if (!isHost && S.log.length >= LOG && !shown.has(S.log[0].k)) { pastLeft = 5; askPast(); }
+  for (const m of S.log) if (!shown.has(m.k)) { shown.add(m.k); past.push(m); if (m.who) showChat(m, old); else showNote(m, old); }
+  past = past.slice(-PAST);
+}
+// Diulang di beat() sampai host menjawab.
+function askPast(){ if (pastLeft > 0 && !isHost && online()) { pastLeft--; transmit({ t: "past" }); } }
+// Gabungkan riwayat dari host dengan yang ada di sini. Urutan dari host yang dipakai.
+function mergePast(list){
+  const theirs = new Set(list.map(m => m.k)), common = past.findIndex(m => theirs.has(m.k)), at = common < 0 ? past.length : common;
+  const next = [...past.slice(0, at), ...list, ...past.slice(at).filter(m => !theirs.has(m.k))].slice(-PAST);
+  if (next.length === past.length && next.every((m, i) => m.k === past[i].k)) return;
+  past = next; drawPast();
+}
+function drawPast(){
+  const c = $("chat"), below = c.scrollHeight - c.scrollTop;
+  c.replaceChildren(); said.clear();
+  for (const m of past) { shown.add(m.k); if (m.who) showChat(m, true); else showNote(m, true); }
+  // Yang sedang membaca pesan lama tetap di pesan yang sama.
+  if (!stick) c.scrollTop = c.scrollHeight - below;
 }
 // Antrean bisa panjang, jadi daftar lagunya hanya dikirim saat berubah dan tiap 10 detik. Siaran lain cukup membawa nomor versinya (rev).
 let sentItems = "", lastFull = 0, lastNeed = 0;
@@ -1242,7 +1266,7 @@ function publish(measure = true){
   S.roster = [...guests].map(([id, g]) => ({ id, name: g.name, st: guestStatus(g), pet: g.pet, wear: g.wear })); S.hostName = me; S.hostPet = pet; S.hostWear = wear; S.hostSt = myStatus();
   const list = JSON.stringify(S.items);
   if (list !== sentItems) { sentItems = list; S.rev = rid(8); lastFull = 0; }
-  store.set("host", { code, S });
+  store.set("host", { code, S, past });
   if (Date.now() - lastFull > 10000) { lastFull = Date.now(); send({ t: "state", S }); }
   else send({ t: "state", S: { ...S, items: undefined, recap: undefined, wiped: undefined } });
   render(); follow();
@@ -1324,6 +1348,7 @@ function fromGuest(id, name, m){
   g.last = Date.now();
   if (m.t === "ping") { g.st = toStatus(m.st); g.bg = !!m.bg; if (toPet(m.pet) !== g.pet || toWear(m.wear) !== g.wear) { g.pet = toPet(m.pet); g.wear = toWear(m.wear); publish(); } }
   if (m.t === "need") { lastFull = 0; publish(); }
+  else if (m.t === "past") { if (Date.now() - (g.past || 0) > 1000) { g.past = Date.now(); transmit({ t: "past", log: past }, id); } }
   else if (m.t === "ping") transmit({ t: "pong", a: m.a, h: Date.now() }, id);
   else if (m.t === "react" && Date.now() - (g.react || 0) < 200) return;
   else if (m.t === "pat" && Date.now() - (g.pat || 0) < 250) return;
@@ -1360,6 +1385,7 @@ function fromHost(from, m){
     const rtt = Date.now() - m.a;
     if (rtt <= bestRtt) { bestRtt = rtt; offset = m.h + rtt / 2 - Date.now(); }
   } else if (m.t === "ack") outbox.delete(m.i);
+  else if (m.t === "past") { pastLeft = 0; mergePast(cleanPast(m.log)); }
   else if (m.t === "react") showReact(m);
   else if (m.t === "pat") { if (m.id !== sid) showPat(m); }
   else if (m.t === "typing") showTyping(m);
@@ -1376,8 +1402,8 @@ function accept(from, next){
   }
   const first = !S.host;
   resuming = false; S = { ...next, log: Array.isArray(next.log) ? next.log : [], votes: Array.isArray(next.votes) ? next.votes : [], host: from };
-  // Yang baru masuk tidak melihat chat sebelum ia datang.
-  if (first) for (const m of S.log) shown.add(m.k); else showLog();
+  // Yang baru masuk atau masuk lagi langsung melihat chat sebelumnya.
+  showLog(first);
   if (moved) for (const [i, o] of outbox) if (!["add", "addMany", "chat", "memo"].includes(o.c.t)) outbox.delete(i);
   // Jam tiap perangkat berbeda, jadi selisihnya diukur ulang terhadap host baru.
   if (moved) { bestRtt = Infinity; lastSeek = Date.now(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 250); }
@@ -1429,7 +1455,7 @@ function promote(handed = false){
   if (handed) guests.set(oldId, { name: old, last: now, pet: toPet(S.hostPet), wear: toWear(S.hostWear) });
   for (const c of net) if (c.connected) c.subscribe(topic + "/h", { qos: 1 });
   showRole();
-  for (const m of S.log) shown.add(m.k);
+  showLog(true);
   // Lagu bisa saja habis saat room belum punya host.
   if (S.playing && ready && loaded === S.cur && player.getPlayerState() === 0) { advance(true); publish(false); } else publish();
   for (const x of S.items) if (x.title === "Video " + x.id) fetchTitle(x);
@@ -1476,7 +1502,7 @@ function beat(){
     // Batas longgar karena browser memperlambat tab di latar belakang.
     for (const [id, g] of guests) if (Date.now() - g.last > 75000) leave(id);
     publish(); tally(); passOn();
-  } else { ping(); follow(); elect(); renderPeople(); }
+  } else { ping(); askPast(); follow(); elect(); renderPeople(); }
   showStatus();
 }
 /* ---------- Pemutar ---------- */
@@ -2464,8 +2490,8 @@ $("mention").onclick = () => {
   if (!typing()) { const at = t.selectionStart; t.setRangeText((at && !/\s/.test(t.value[at - 1]) ? " " : "") + "@", at, t.selectionEnd, "end"); }
   suggestNames();
 };
-function showChat(m){
-  if (small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); nudge(chatTab, "beat"); }
+function showChat(m, old = false){
+  if (!old && small.matches && $("room").dataset.tab !== "chat") { unread++; showUnread(); nudge(chatTab, "beat"); }
   const li = el("li"), say = el("div", "say"), who = String(m.who), text = String(m.text), re = m.re && typeof m.re === "object" ? m.re : null, bits = parts(text);
   said.set(m.k, { k: m.k, who, text }); if (said.size > 200) said.delete(said.keys().next().value);
   say.append(el("b", "", who));
@@ -2478,12 +2504,14 @@ function showChat(m){
   // Pesan beruntun dari orang yang sama digabung, dan pesan sendiri tampil di kanan.
   const last = $("chat").lastElementChild; li.dataset.who = who;
   li.classList.toggle("again", !!last && last.dataset.who === who); li.classList.toggle("mine", who === me);
-  if (who === me) stick = true;
-  if (m.id) stopTyper(m.id);
-  addChat(li); talk(m);
+  if (who === me && !old) stick = true;
+  if (m.id && !old) stopTyper(m.id);
+  addChat(li, old);
+  if (old) return;
+  talk(m);
   if (li.classList.contains("forme")) call(m, replied ? " membalas kamu" : " menyebut kamu");
 }
-function showNote(m){ addChat(el("li", "note", String(m.text))); }
+function showNote(m, old){ addChat(el("li", "note", String(m.text)), old); }
 function showReact(m){
   if ($("float").children.length >= 30) return;
   const r = MOVES[m.e] && reactor(m), d = el("div", "", String(m.e));
@@ -2504,12 +2532,12 @@ function showReact(m){
   d.style.right = 4 + Math.random() * 30 + "%"; d.onanimationend = e => { if (e.target === d) d.remove(); };
   $("float").append(d);
 }
-function addChat(li){
+function addChat(li, old){
   $("chat").append(li); while ($("chat").children.length > 200) $("chat").firstChild.remove();
   // Yang sedang membaca pesan lama tidak ditarik ke bawah.
   if (stick) $("chat").scrollTop = 1e9;
   // Hanya pesan yang baru datang. Riwayat saat masuk room langsung tampil.
-  if (Date.now() - entered > 2500 && $("chat").offsetHeight) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(12px) scale(.97)" }, {}], { duration: calm.matches ? 150 : 600, easing: EASE });
+  if (!old && Date.now() - entered > 2500 && $("chat").offsetHeight) li.animate([{ opacity: 0, transform: calm.matches ? "none" : "translateY(12px) scale(.97)" }, {}], { duration: calm.matches ? 150 : 600, easing: EASE });
 }
 function tick(){
   if (!ready || !loaded) { if (!dragging) { $("seek").value = 0; $("t0").textContent = $("t1").textContent = "0:00"; fill($("seek")); } return; }
@@ -2563,6 +2591,8 @@ $("enter").onsubmit = e => {
   for (const b of document.querySelectorAll(".code")) b.textContent = code.slice(0, 5) + "-" + code.slice(5);
   const arrive = leaveLobby();
   $("lobby").hidden = true; $("room").hidden = false; scrollTo(0, 0); showRole();
+  // Host yang memuat ulang halaman: riwayatnya diambil dari simpanan tab ini.
+  if (resuming) { past = cleanPast(saved.past || saved.S.log); drawPast(); }
   render(); arrive(); loadPlayer(); connect().catch(() => status("Browser ini tidak mendukung enkripsi yang dibutuhkan."));
   setInterval(tick, 500);
   setInterval(beat, 2000); turnDance(); danceClock = setInterval(turnDance, 1000);
