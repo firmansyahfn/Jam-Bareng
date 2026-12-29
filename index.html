@@ -674,6 +674,9 @@ details[open]>summary{margin-bottom:8px}
 #lyric{display:flex;justify-content:space-between;gap:12px;width:calc(100% - 24px);height:54px;margin-block:22px 6px;padding:6px 16px;border-radius:18px;background:var(--on);color:var(--room);text-align:left}
 #lyricNow{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 #lyric .up{display:flex;flex:none}
+/* Di samping pet: tepat di bawah judul. Di bawah pet yang punya nama: jaraknya cukup kecil. */
+#song>#lyric{width:calc(100% - 14px);margin-block:4px 8px}
+.many+#lyric{margin-top:12px}
 .karaoke #lyric{display:none}
 #lyricBox{display:flex;flex-direction:column}
 #lyricBox h2{margin:0}
@@ -2375,6 +2378,13 @@ const skyNow = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 6
 setSky(skyNow()); setInterval(() => setSky(skyNow()), 60000);
 const narrow = matchMedia("(max-width:800px)");
 narrow.addEventListener("change", () => render());
+// Di layar lebar pet berdiri di kanan judul, jadi kotak lirik mengisi tempat di bawah judul supaya tidak ada ruang kosong.
+const roomy = matchMedia("(min-width:1121px)");
+function placeLyric(stand){
+  const beside = !narrow.matches && (!stand.matches(".many") || (roomy.matches && stand.matches(".few"))), b = $("lyric");
+  if (beside && b.parentNode !== $("song")) $("song").append(b); else if (!beside && b.previousElementSibling !== stand) stand.after(b);
+}
+for (const m of [narrow, roomy]) m.addEventListener("change", () => placeLyric($("mine").parentNode));
 function showPets(){
   const b = $("pet"), item = S.items.find(x => x.k === S.cur);
   if (drawnPet !== pet + "/" + wear) {
@@ -2404,7 +2414,7 @@ function showPets(){
   const gone = live ? [...old.values()].filter(e => !now.includes(e)) : [], stay = live ? [b, ...now.filter(e => old.has(e.dataset.id))] : [], at = new Map([...gone, ...stay].map(e => [e, e.getBoundingClientRect()]));
   if (changed) box.replaceChildren(...now);
   showFaces();
-  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.classList.toggle("few", now.length === 1 || now.length === 2); stand.classList.toggle("sync", together && !!pet); stand.style.setProperty("--n", now.length + 1);
+  const stand = $("mine").parentNode; stand.classList.toggle("many", !!now.length); stand.classList.toggle("few", now.length === 1 || now.length === 2); stand.classList.toggle("sync", together && !!pet); stand.style.setProperty("--n", now.length + 1); placeLyric(stand);
   if (live) {
     const fresh = now.filter(e => e.dataset.id && !old.has(e.dataset.id));
     // Yang sudah ada bergeser ke tempat barunya, lalu melambai kepada yang datang.
